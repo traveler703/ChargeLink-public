@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.chargelink.chargelink.mapper.ChargingStationMapper">
+    
+    <resultMap id="ChargingStationResultMap" type="com.chargelink.chargelink.domain.ChargingStation">
+        <id column="station_id" property="stationId" />
+        <result column="station_name" property="stationName" />
+        <result column="location_address" property="locationAddress" />
+        <result column="country" property="country" />
+        <result column="province" property="province" />
+        <result column="city" property="city" />
+        <result column="district" property="district" />
+        <result column="gps_coordinates" property="gpsCoordinates" />
+        <result column="station_type" property="stationType" />
+        <result column="status" property="status" />
+        <result column="operation_hours" property="operationHours" />
+        <result column="contact_phone" property="contactPhone" />
+        <result column="created_time" property="createdTime" />
+        <result column="last_updated" property="lastUpdated" />
+    </resultMap>
+
+    <select id="getAllChargingStations" resultMap="ChargingStationResultMap">
+        SELECT * FROM ChargingStation
+    </select>
+
+    <select id="getChargingStationById" resultMap="ChargingStationResultMap" parameterType="Long">
+        SELECT * FROM ChargingStation WHERE station_id = #{stationId}
+    </select>
+
+    <select id="getChargingStationByAddress" resultMap="ChargingStationResultMap" parameterType="String">
+        SELECT * FROM ChargingStation WHERE location_address = #{locationAddress} LIMIT 1
+    </select>
+
+    <insert id="addChargingStation" parameterType="com.chargelink.chargelink.domain.ChargingStation" useGeneratedKeys="true" keyProperty="stationId">
+        INSERT INTO ChargingStation (
+            station_name, location_address, country, province, city, district, gps_coordinates, station_type, 
+            status, operation_hours, contact_phone
+        ) VALUES (
+            #{stationName}, #{locationAddress}, #{country}, #{province}, #{city}, #{district}, #{gpsCoordinates}, #{stationType},
+            #{status}, #{operationHours}, #{contactPhone}
+        )
+    </insert>
+
+    <update id="updateChargingStation" parameterType="com.chargelink.chargelink.domain.ChargingStation">
+        UPDATE ChargingStation 
+        SET station_name = #{stationName},
+            location_address = #{locationAddress},
+            country = #{country},
+            province = #{province},
+            city = #{city},
+            district = #{district},
+            gps_coordinates = #{gpsCoordinates},
+            station_type = #{stationType},
+            status = #{status},
+            operation_hours = #{operationHours},
+            contact_phone = #{contactPhone}
+        WHERE station_id = #{stationId}
+    </update>
+    
+    <update id="updateChargingStationStatus" parameterType="map">
+        UPDATE ChargingStation 
+        SET status = #{status}
+        WHERE station_id = #{stationId}
+    </update>
+    
+    <delete id="deleteChargingStation" parameterType="Long">
+        DELETE FROM ChargingStation WHERE station_id = #{stationId}
+    </delete>
+
+    <!-- 根据坐标和半径查询附近的充电站 -->
+    <!-- 使用Haversine公式计算两点之间的距离 -->
+    <!-- GPS坐标格式：经度,纬度 -->
+    <select id="findNearbyStations" resultMap="ChargingStationResultMap">
+        SELECT 
+            *,
+            (
+                6371 * acos(
+                    cos(radians(#{latitude}))
+                    * cos(radians(CAST(SUBSTRING_INDEX(gps_coordinates, ',', -1) AS DECIMAL(10, 7))))
+                    * cos(radians(CAST(SUBSTRING_INDEX(gps_coordinates, ',', 1) AS DECIMAL(10, 7))) - radians(#{longitude}))
+                    + sin(radians(#{latitude}))
+                    * sin(radians(CAST(SUBSTRING_INDEX(gps_coordinates, ',', -1) AS DECIMAL(10, 7))))
+                )
+            ) AS distance
+        FROM ChargingStation
+        WHERE gps_coordinates IS NOT NULL 
+            AND gps_coordinates != ''
+            AND gps_coordinates LIKE '%,%'
+            AND (
+                6371 * acos(
+                    cos(radians(#{latitude}))
+                    * cos(radians(CAST(SUBSTRING_INDEX(gps_coordinates, ',', -1) AS DECIMAL(10, 7))))
+                    * cos(radians(CAST(SUBSTRING_INDEX(gps_coordinates, ',', 1) AS DECIMAL(10, 7))) - radians(#{longitude}))
+                    + sin(radians(#{latitude}))
+                    * sin(radians(CAST(SUBSTRING_INDEX(gps_coordinates, ',', -1) AS DECIMAL(10, 7))))
+                )
+            ) &lt;= #{radius}
+        ORDER BY distance ASC
+    </select>
+
+    <!-- 搜索充电站，根据站名或地址进行模糊匹配 -->
+    <select id="searchChargingStations" resultMap="ChargingStationResultMap" parameterType="String">
+        SELECT * FROM ChargingStation
+        WHERE 
+            station_name LIKE CONCAT('%', #{keyword}, '%')
+            OR location_address LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY station_name ASC
+    </select>
+
+    <!-- 搜索充电站用于下拉框（限制返回10条，优先匹配站点名称） -->
+    <select id="searchStationsForSelect" resultMap="ChargingStationResultMap">
+        SELECT * FROM ChargingStation
+        <where>
+            <if test="keyword != null and keyword != ''">
+                station_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        ORDER BY 
+            <if test="keyword != null and keyword != ''">
+                CASE 
+                    WHEN station_name LIKE CONCAT(#{keyword}, '%') THEN 1
+                    WHEN station_name LIKE CONCAT('%', #{keyword}, '%') THEN 2
+                    ELSE 3
+                END,
+            </if>
+            station_name ASC
+        LIMIT 10
+    </select>
+
+    <!-- 搜索充电站（用于下拉框，限制返回数量，支持站点名称和地址搜索） -->
+    <select id="searchChargingStationsWithLimit" resultMap="ChargingStationResultMap">
+        SELECT * FROM ChargingStation
+        <where>
+            <if test="keyword != null and keyword != ''">
+                (station_name LIKE CONCAT('%', #{keyword}, '%')
+                OR location_address LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY 
+            <if test="keyword != null and keyword != ''">
+                CASE 
+                    WHEN station_name LIKE CONCAT(#{keyword}, '%') THEN 1
+                    WHEN station_name LIKE CONCAT('%', #{keyword}, '%') THEN 2
+                    ELSE 3
+                END,
+            </if>
+            station_name ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 分页获取充电站列表 -->
+    <select id="getChargingStationsByPage" resultMap="ChargingStationResultMap">
+        SELECT * FROM ChargingStation
+        <where>
+            <if test="stationType != null and stationType != ''">
+                AND station_type = #{stationType}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY station_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 统计充电站数量 -->
+    <select id="countChargingStations" resultType="long">
+        SELECT COUNT(*) FROM ChargingStation
+        <where>
+            <if test="stationType != null and stationType != ''">
+                AND station_type = #{stationType}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+    </select>
+
+</mapper>

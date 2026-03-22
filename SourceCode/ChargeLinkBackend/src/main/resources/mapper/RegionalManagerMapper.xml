@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.RegionalManagerMapper">
+
+    <resultMap id="RegionalManagerResultMap" type="com.chargelink.chargelink.domain.RegionalManager">
+        <id column="admin_id" property="adminId" />
+        <result column="name" property="name" />
+        <result column="phone_number" property="phoneNumber" />
+        <result column="email" property="email" />
+        <result column="password_hash" property="passwordHash" />
+        <result column="employee_id" property="employeeId" />
+        <result column="managed_zone" property="managedZone" />
+        <result column="avatar" property="avatar" />
+        <result column="account_status" property="accountStatus" />
+        <result column="last_login_time" property="lastLoginTime" />
+        <result column="created_time" property="createdTime" />
+    </resultMap>
+
+    <select id="getAllRegionalManagers" resultMap="RegionalManagerResultMap">
+        SELECT * FROM RegionalManager ORDER BY created_time DESC, admin_id DESC
+    </select>
+
+    <select id="getRegionalManagerById" resultMap="RegionalManagerResultMap">
+        SELECT * FROM RegionalManager WHERE admin_id = #{adminId}
+    </select>
+
+    <select id="getRegionalManagerByPhoneNumber" resultMap="RegionalManagerResultMap">
+        SELECT * FROM RegionalManager WHERE phone_number = #{phoneNumber}
+    </select>
+
+    <select id="getRegionalManagerByEmployeeId" resultMap="RegionalManagerResultMap">
+        SELECT * FROM RegionalManager WHERE employee_id = #{employeeId}
+    </select>
+
+    <!-- 新增：根据邮箱查询 -->
+    <select id="getRegionalManagerByEmail" resultMap="RegionalManagerResultMap">
+        SELECT * FROM RegionalManager WHERE email = #{email}
+    </select>
+
+    <select id="getRegionalManagersByZone" resultMap="RegionalManagerResultMap">
+        SELECT * FROM RegionalManager
+        WHERE managed_zone = #{managedZone}
+        ORDER BY created_time DESC, admin_id DESC
+    </select>
+
+    <select id="getRegionalManagersByStatus" resultMap="RegionalManagerResultMap">
+        SELECT * FROM RegionalManager
+        WHERE account_status = #{accountStatus}
+        ORDER BY created_time DESC, admin_id DESC
+    </select>
+
+    <select id="getRegionalManagersByTimeRange" resultMap="RegionalManagerResultMap">
+        SELECT * FROM RegionalManager
+        WHERE created_time BETWEEN #{startTime} AND #{endTime}
+        ORDER BY created_time DESC, admin_id DESC
+    </select>
+
+    <select id="searchRegionalManagersByName" resultMap="RegionalManagerResultMap">
+        SELECT * FROM RegionalManager
+        WHERE name LIKE CONCAT('%', #{name}, '%')
+        ORDER BY created_time DESC, admin_id DESC
+    </select>
+
+    <select id="countRegionalManagersByStatus" resultType="int">
+        SELECT COUNT(*) FROM RegionalManager WHERE account_status = #{accountStatus}
+    </select>
+
+    <select id="isPhoneNumberExists" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM RegionalManager
+        WHERE phone_number = #{phoneNumber}
+        <if test="excludeAdminId != null">
+            AND admin_id != #{excludeAdminId}
+        </if>
+    </select>
+
+    <select id="isEmployeeIdExists" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM RegionalManager
+        WHERE employee_id = #{employeeId}
+        <if test="excludeAdminId != null">
+            AND admin_id != #{excludeAdminId}
+        </if>
+    </select>
+
+    <!-- 新增：检查邮箱是否存在 -->
+    <select id="isEmailExists" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM RegionalManager
+        WHERE email = #{email}
+        <if test="excludeAdminId != null">
+            AND admin_id != #{excludeAdminId}
+        </if>
+    </select>
+
+    <select id="validateCredentials" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM RegionalManager
+        WHERE phone_number = #{phoneNumber}
+          AND password_hash = #{passwordHash}
+          AND account_status = 'active'
+    </select>
+
+    <!-- 新增：通过邮箱验证凭据 -->
+    <select id="validateCredentialsByEmail" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM RegionalManager
+        WHERE email = #{email}
+          AND password_hash = #{passwordHash}
+          AND account_status = 'active'
+    </select>
+
+    <insert id="addRegionalManager" parameterType="com.chargelink.chargelink.domain.RegionalManager" useGeneratedKeys="true" keyProperty="adminId">
+        INSERT INTO RegionalManager (
+            name, phone_number, email, password_hash, employee_id, managed_zone, avatar, account_status
+        ) VALUES (
+                     #{name}, #{phoneNumber}, #{email}, #{passwordHash}, #{employeeId}, #{managedZone}, #{avatar}, #{accountStatus}
+                 )
+    </insert>
+
+    <update id="updateRegionalManager" parameterType="com.chargelink.chargelink.domain.RegionalManager">
+        UPDATE RegionalManager
+        SET name = #{name},
+            phone_number = #{phoneNumber},
+            email = #{email},
+            password_hash = #{passwordHash},
+            employee_id = #{employeeId},
+            managed_zone = #{managedZone},
+            avatar = #{avatar},
+            account_status = #{accountStatus}
+        WHERE admin_id = #{adminId}
+    </update>
+
+    <update id="updateRegionalManagerStatus">
+        UPDATE RegionalManager
+        SET account_status = #{accountStatus}
+        WHERE admin_id = #{adminId}
+    </update>
+
+    <update id="updateRegionalManagerPassword">
+        UPDATE RegionalManager
+        SET password_hash = #{passwordHash}
+        WHERE admin_id = #{adminId}
+    </update>
+
+    <update id="updateRegionalManagerZone">
+        UPDATE RegionalManager
+        SET managed_zone = #{managedZone}
+        WHERE admin_id = #{adminId}
+    </update>
+
+    <!-- 新增：更新头像 -->
+    <update id="updateRegionalManagerAvatar">
+        UPDATE RegionalManager
+        SET avatar = #{avatar}
+        WHERE admin_id = #{adminId}
+    </update>
+
+    <!-- 新增：更新邮箱 -->
+    <update id="updateRegionalManagerEmail">
+        UPDATE RegionalManager
+        SET email = #{email}
+        WHERE admin_id = #{adminId}
+    </update>
+
+    <update id="updateLastLoginTime">
+        UPDATE RegionalManager
+        SET last_login_time = #{lastLoginTime}
+        WHERE admin_id = #{adminId}
+    </update>
+
+    <delete id="deleteRegionalManager">
+        DELETE FROM RegionalManager WHERE admin_id = #{adminId}
+    </delete>
+
+</mapper>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">ChargeLinkApp</string>
+    <string name="login">登录</string>
+    <string name="register">注册</string>
+    <string name="please_enter_phone">请输入您的手机号</string>
+    <string name="please_enter_password">请输入密码</string>
+    <!-- 高德地图API Key - 需要替换为实际的Key -->
+    <string name="amap_key">0d6a8c36b8f01f0b3917f627e49bf9aa</string>
+</resources>

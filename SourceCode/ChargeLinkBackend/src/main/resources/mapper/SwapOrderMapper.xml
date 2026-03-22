@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.SwapOrderMapper">
+    
+    <resultMap id="SwapOrderResultMap" type="com.chargelink.chargelink.domain.SwapOrder">
+        <id column="order_id" property="orderId" />
+        <result column="user_id" property="userId" />
+        <result column="battery_id" property="batteryId" />
+        <result column="policy_id" property="policyId" />
+        <result column="swap_type" property="swapType" />
+        <result column="start_time" property="startTime" />
+        <result column="end_time" property="endTime" />
+        <result column="begin_battery_health" property="beginBatteryHealth" />
+        <result column="after_battery_health" property="afterBatteryHealth" />
+        <result column="total_amount" property="totalAmount" />
+        <result column="order_status" property="orderStatus" />
+    </resultMap>
+
+    <select id="getAllSwapOrders" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder ORDER BY start_time DESC, order_id DESC
+    </select>
+
+    <select id="getSwapOrderById" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder WHERE order_id = #{orderId}
+    </select>
+
+    <select id="getSwapOrdersByUserId" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder 
+        WHERE user_id = #{userId} 
+        ORDER BY start_time DESC, order_id DESC
+    </select>
+
+    <select id="getSwapOrdersByBatteryId" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder 
+        WHERE battery_id = #{batteryId} 
+        ORDER BY start_time DESC, order_id DESC
+    </select>
+
+    <select id="getSwapOrdersByPolicyId" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder 
+        WHERE policy_id = #{policyId} 
+        ORDER BY start_time DESC, order_id DESC
+    </select>
+
+    <select id="getSwapOrdersByType" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder 
+        WHERE swap_type = #{swapType} 
+        ORDER BY start_time DESC, order_id DESC
+    </select>
+
+    <select id="getSwapOrdersByStatus" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder 
+        WHERE order_status = #{orderStatus} 
+        ORDER BY start_time DESC, order_id DESC
+    </select>
+
+    <select id="getSwapOrdersByTimeRange" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder 
+        WHERE start_time BETWEEN #{startTime} AND #{endTime}
+        ORDER BY start_time DESC, order_id DESC
+    </select>
+
+    <select id="getSwapOrdersByUserAndTimeRange" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder 
+        WHERE user_id = #{userId} 
+        AND start_time BETWEEN #{startTime} AND #{endTime}
+        ORDER BY start_time DESC, order_id DESC
+    </select>
+
+    <select id="getSwapOrdersByBatteryAndTimeRange" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder 
+        WHERE battery_id = #{batteryId} 
+        AND start_time BETWEEN #{startTime} AND #{endTime}
+        ORDER BY start_time DESC, order_id DESC
+    </select>
+
+    <select id="getRecentSwapOrders" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder 
+        WHERE user_id = #{userId} 
+        ORDER BY start_time DESC 
+        LIMIT #{limit}
+    </select>
+
+    <select id="getSwapOrdersByBatteryHealthRange" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder 
+        WHERE begin_battery_health BETWEEN #{minHealth} AND #{maxHealth}
+        ORDER BY begin_battery_health DESC
+    </select>
+
+    <select id="getTotalAmountByUser" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM swaporder 
+        WHERE user_id = #{userId} 
+        AND order_status = 'completed'
+    </select>
+
+    <select id="getTotalAmountByBattery" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM swaporder 
+        WHERE battery_id = #{batteryId} 
+        AND order_status = 'completed'
+    </select>
+
+    <select id="getSwapCountByUser" resultType="int">
+        SELECT COUNT(*) FROM swaporder 
+        WHERE user_id = #{userId} 
+        AND order_status = 'completed'
+    </select>
+
+    <select id="getSwapCountByBattery" resultType="int">
+        SELECT COUNT(*) FROM swaporder 
+        WHERE battery_id = #{batteryId} 
+        AND order_status = 'completed'
+    </select>
+
+    <select id="getAverageBatteryHealthAtSwap" resultType="java.math.BigDecimal">
+        SELECT COALESCE(AVG(begin_battery_health), 0) FROM swaporder 
+        WHERE order_status = 'completed' 
+        AND begin_battery_health IS NOT NULL
+    </select>
+
+    <select id="countSwapOrdersByStatus" resultType="int">
+        SELECT COUNT(*) FROM swaporder WHERE order_status = #{orderStatus}
+    </select>
+
+    <select id="hasRecentSwapOrder" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM swaporder 
+        WHERE user_id = #{userId} 
+        AND start_time >= DATE_SUB(NOW(), INTERVAL #{minutes} MINUTE)
+    </select>
+
+    <insert id="addSwapOrder" parameterType="com.chargelink.chargelink.domain.SwapOrder" useGeneratedKeys="true" keyProperty="orderId">
+        INSERT INTO swaporder (
+            user_id, battery_id, policy_id, battery_plan_id, swap_type, start_time, end_time,
+            begin_battery_health, after_battery_health, total_amount, order_status
+        ) VALUES (
+            #{userId}, #{batteryId}, #{policyId}, #{batteryPlanId}, #{swapType}, #{startTime}, #{endTime},
+            #{beginBatteryHealth}, #{afterBatteryHealth}, #{totalAmount}, #{orderStatus}
+        )
+    </insert>
+
+    <update id="updateSwapOrder" parameterType="com.chargelink.chargelink.domain.SwapOrder">
+        UPDATE swaporder 
+        SET user_id = #{userId},
+            battery_id = #{batteryId},
+            policy_id = #{policyId},
+            battery_plan_id = #{batteryPlanId},
+            swap_type = #{swapType},
+            start_time = #{startTime},
+            end_time = #{endTime},
+            begin_battery_health = #{beginBatteryHealth},
+            after_battery_health = #{afterBatteryHealth},
+            total_amount = #{totalAmount},
+            order_status = #{orderStatus}
+        WHERE order_id = #{orderId}
+    </update>
+    
+    <update id="updateSwapOrderStatus">
+        UPDATE swaporder 
+        SET order_status = #{orderStatus}
+        WHERE order_id = #{orderId}
+    </update>
+    
+    <update id="updateSwapOrderBatteryHealth">
+        UPDATE swaporder 
+        SET begin_battery_health = #{batteryHealth}
+        WHERE order_id = #{orderId}
+    </update>
+    
+    <update id="updateSwapOrderAmount">
+        UPDATE swaporder 
+        SET total_amount = #{totalAmount}
+        WHERE order_id = #{orderId}
+    </update>
+    
+    <update id="completeSwapOrder">
+        UPDATE swaporder 
+        SET after_battery_health = #{batteryHealth},
+            total_amount = #{totalAmount},
+            order_status = 'completed',
+            end_time = NOW()
+        WHERE order_id = #{orderId}
+    </update>
+    
+    <update id="cancelSwapOrder">
+        UPDATE swaporder 
+        SET order_status = 'cancelled'
+        WHERE order_id = #{orderId}
+    </update>
+    
+    <delete id="deleteSwapOrder">
+        DELETE FROM swaporder WHERE order_id = #{orderId}
+    </delete>
+
+    <select id="getSwapOrdersByPage" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder 
+        ORDER BY start_time DESC, order_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAllSwapOrders" resultType="long">
+        SELECT COUNT(*) FROM swaporder
+    </select>
+
+    <select id="getSwapOrdersByStatusByPage" resultMap="SwapOrderResultMap">
+        SELECT * FROM swaporder 
+        WHERE order_status = #{orderStatus} 
+        ORDER BY start_time DESC, order_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+</mapper>

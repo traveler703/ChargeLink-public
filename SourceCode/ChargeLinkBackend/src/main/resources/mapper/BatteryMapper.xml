@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.BatteryMapper">
+    
+    <resultMap id="BatteryResultMap" type="com.chargelink.chargelink.domain.Battery">
+        <id column="battery_id" property="batteryId" />
+        <result column="battery_type_id" property="batteryTypeId" />
+        <result column="battery_type" property="batteryType" />
+        <result column="manufacture_date" property="manufactureDate" />
+        <result column="purchase_date" property="purchaseDate" />
+        <result column="initial_capacity" property="initialCapacity" />
+        <result column="current_health_percentage" property="currentHealthPercentage" />
+        <result column="total_cycles" property="totalCycles" />
+        <result column="last_cycle_increment_time" property="lastCycleIncrementTime" />
+        <result column="status" property="status" />
+        <result column="last_maintenance_date" property="lastMaintenanceDate" />
+    </resultMap>
+
+    <select id="getAllBatteries" resultMap="BatteryResultMap">
+        SELECT * FROM Battery ORDER BY battery_id DESC
+    </select>
+
+    <select id="getBatteryById" resultMap="BatteryResultMap">
+        SELECT * FROM Battery WHERE battery_id = #{batteryId}
+    </select>
+
+    <select id="getBatteriesByStatus" resultMap="BatteryResultMap">
+        SELECT * FROM Battery WHERE status = #{status} ORDER BY battery_id DESC
+    </select>
+
+    <select id="getBatteriesByType" resultMap="BatteryResultMap">
+        SELECT * FROM Battery WHERE battery_type = #{batteryType} ORDER BY battery_id DESC
+    </select>
+
+    <select id="getBatteriesNeedMaintenance" resultMap="BatteryResultMap">
+        SELECT * FROM Battery 
+        WHERE current_health_percentage &lt;= #{healthThreshold} 
+        AND status != 'retired' 
+        ORDER BY current_health_percentage ASC
+    </select>
+
+    <select id="countBatteriesByStatus" resultType="int">
+        SELECT COUNT(*) FROM Battery WHERE status = #{status}
+    </select>
+
+    <insert id="addBattery" parameterType="com.chargelink.chargelink.domain.Battery" useGeneratedKeys="true" keyProperty="batteryId">
+        INSERT INTO Battery (
+            battery_type_id, battery_type, manufacture_date, purchase_date, initial_capacity,
+            current_health_percentage, total_cycles, status, last_maintenance_date
+        ) VALUES (
+            #{batteryTypeId}, #{batteryType}, #{manufactureDate}, #{purchaseDate}, #{initialCapacity},
+            #{currentHealthPercentage}, #{totalCycles}, #{status}, #{lastMaintenanceDate}
+        )
+    </insert>
+
+    <update id="updateBattery" parameterType="com.chargelink.chargelink.domain.Battery">
+        UPDATE Battery 
+        SET battery_type_id = #{batteryTypeId},
+            battery_type = #{batteryType},
+            manufacture_date = #{manufactureDate},
+            purchase_date = #{purchaseDate},
+            initial_capacity = #{initialCapacity},
+            current_health_percentage = #{currentHealthPercentage},
+            total_cycles = #{totalCycles},
+            status = #{status},
+            last_maintenance_date = #{lastMaintenanceDate}
+        WHERE battery_id = #{batteryId}
+    </update>
+    
+    <update id="updateBatteryStatus">
+        UPDATE Battery 
+        SET status = #{status}
+        WHERE battery_id = #{batteryId}
+    </update>
+    
+    <update id="updateBatteryHealth">
+        UPDATE Battery 
+        SET current_health_percentage = #{healthPercentage}
+        WHERE battery_id = #{batteryId}
+    </update>
+    
+    <update id="incrementCycleCount">
+        UPDATE Battery 
+        SET total_cycles = total_cycles + 1,
+            last_cycle_increment_time = CURRENT_TIMESTAMP
+        WHERE battery_id = #{batteryId}
+    </update>
+    
+    <update id="updateLastMaintenanceDate">
+        UPDATE Battery 
+        SET last_maintenance_date = #{maintenanceDate}
+        WHERE battery_id = #{batteryId}
+    </update>
+    
+    <delete id="deleteBattery">
+        DELETE FROM Battery WHERE battery_id = #{batteryId}
+    </delete>
+
+    <!-- 添加分页查询 -->
+<select id="getBatteriesByPage" resultMap="BatteryResultMap">
+    SELECT * FROM Battery 
+    WHERE 1=1
+    <if test="batteryId != null">
+        AND battery_id = #{batteryId}
+    </if>
+    <if test="batteryType != null and batteryType != ''">
+        AND battery_type LIKE CONCAT('%', #{batteryType}, '%')
+    </if>
+    <if test="status != null and status != ''">
+        AND status = #{status}
+    </if>
+    ORDER BY battery_id DESC
+    LIMIT #{pageSize} OFFSET #{offset}
+</select>
+
+<!-- 添加统计 -->
+<select id="countBatteriesByCondition" resultType="int">
+    SELECT COUNT(*) FROM Battery 
+    WHERE 1=1
+    <if test="batteryId != null">
+        AND battery_id = #{batteryId}
+    </if>
+    <if test="batteryType != null and batteryType != ''">
+        AND battery_type LIKE CONCAT('%', #{batteryType}, '%')
+    </if>
+    <if test="status != null and status != ''">
+        AND status = #{status}
+    </if>
+</select>
+
+</mapper>

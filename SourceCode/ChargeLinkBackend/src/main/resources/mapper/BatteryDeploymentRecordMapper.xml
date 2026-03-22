@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.BatteryDeploymentRecordMapper">
+    
+    <resultMap id="BatteryDeploymentRecordResultMap" type="com.chargelink.chargelink.domain.BatteryDeploymentRecord">
+        <id column="record_id" property="recordId" />
+        <result column="battery_id" property="batteryId" />
+        <result column="event_type" property="eventType" />
+        <result column="from_status" property="fromStatus" />
+        <result column="to_status" property="toStatus" />
+        <result column="event_time" property="eventTime" />
+        <result column="operator_type" property="operatorType" />
+        <result column="operator_id" property="operatorId" />
+        <result column="notes" property="notes" />
+    </resultMap>
+
+    <select id="getAllDeploymentRecords" resultMap="BatteryDeploymentRecordResultMap">
+        SELECT * FROM BatteryDeploymentRecord ORDER BY event_time DESC, record_id DESC
+    </select>
+
+    <select id="getDeploymentRecordById" resultMap="BatteryDeploymentRecordResultMap">
+        SELECT * FROM BatteryDeploymentRecord WHERE record_id = #{recordId}
+    </select>
+
+    <select id="getDeploymentRecordsByBatteryId" resultMap="BatteryDeploymentRecordResultMap">
+        SELECT * FROM BatteryDeploymentRecord 
+        WHERE battery_id = #{batteryId} 
+        ORDER BY event_time DESC, record_id DESC
+    </select>
+
+    <select id="getDeploymentRecordsByEventType" resultMap="BatteryDeploymentRecordResultMap">
+        SELECT * FROM BatteryDeploymentRecord 
+        WHERE event_type = #{eventType} 
+        ORDER BY event_time DESC, record_id DESC
+    </select>
+
+    <select id="getDeploymentRecordsByOperator" resultMap="BatteryDeploymentRecordResultMap">
+        SELECT * FROM BatteryDeploymentRecord 
+        WHERE operator_type = #{operatorType} AND operator_id = #{operatorId}
+        ORDER BY event_time DESC, record_id DESC
+    </select>
+
+    <select id="getDeploymentRecordsByTimeRange" resultMap="BatteryDeploymentRecordResultMap">
+        SELECT * FROM BatteryDeploymentRecord 
+        WHERE event_time BETWEEN #{startTime} AND #{endTime}
+        ORDER BY event_time DESC, record_id DESC
+    </select>
+
+    <select id="getLatestDeploymentRecordByBatteryId" resultMap="BatteryDeploymentRecordResultMap">
+        SELECT * FROM BatteryDeploymentRecord 
+        WHERE battery_id = #{batteryId} 
+        ORDER BY event_time DESC, record_id DESC 
+        LIMIT 1
+    </select>
+
+    <select id="getDeploymentRecordsByStatusChange" resultMap="BatteryDeploymentRecordResultMap">
+        SELECT * FROM BatteryDeploymentRecord 
+        WHERE from_status = #{fromStatus} AND to_status = #{toStatus}
+        ORDER BY event_time DESC, record_id DESC
+    </select>
+
+    <select id="countDeploymentRecordsByBatteryId" resultType="int">
+        SELECT COUNT(*) FROM BatteryDeploymentRecord WHERE battery_id = #{batteryId}
+    </select>
+
+    <insert id="addDeploymentRecord" parameterType="com.chargelink.chargelink.domain.BatteryDeploymentRecord" useGeneratedKeys="true" keyProperty="recordId">
+        INSERT INTO BatteryDeploymentRecord (
+            battery_id, event_type, from_status, to_status, 
+            event_time, operator_type, operator_id, notes
+        ) VALUES (
+            #{batteryId}, #{eventType}, #{fromStatus}, #{toStatus},
+            #{eventTime}, #{operatorType}, #{operatorId}, #{notes}
+        )
+    </insert>
+
+    <update id="updateDeploymentRecord" parameterType="com.chargelink.chargelink.domain.BatteryDeploymentRecord">
+        UPDATE BatteryDeploymentRecord 
+        SET battery_id = #{batteryId},
+            event_type = #{eventType},
+            from_status = #{fromStatus},
+            to_status = #{toStatus},
+            event_time = #{eventTime},
+            operator_type = #{operatorType},
+            operator_id = #{operatorId},
+            notes = #{notes}
+        WHERE record_id = #{recordId}
+    </update>
+    
+    <delete id="deleteDeploymentRecord">
+        DELETE FROM BatteryDeploymentRecord WHERE record_id = #{recordId}
+    </delete>
+
+    <delete id="deleteDeploymentRecordsByBatteryId">
+        DELETE FROM BatteryDeploymentRecord WHERE battery_id = #{batteryId}
+    </delete>
+<!-- 添加分页查询 -->
+<select id="getDeploymentRecordsByPage" resultMap="BatteryDeploymentRecordResultMap">
+    SELECT * FROM BatteryDeploymentRecord 
+    WHERE 1=1
+    <if test="batteryId != null">
+        AND battery_id = #{batteryId}
+    </if>
+    <if test="eventType != null and eventType != ''">
+        AND event_type = #{eventType}
+    </if>
+    <if test="operatorType != null and operatorType != ''">
+        AND operator_type = #{operatorType}
+    </if>
+    ORDER BY event_time DESC, record_id DESC
+    LIMIT #{pageSize} OFFSET #{offset}
+</select>
+
+<!-- 添加统计总数 -->
+<select id="countDeploymentRecordsByCondition" resultType="int">
+    SELECT COUNT(*) FROM BatteryDeploymentRecord 
+    WHERE 1=1
+    <if test="batteryId != null">
+        AND battery_id = #{batteryId}
+    </if>
+    <if test="eventType != null and eventType != ''">
+        AND event_type = #{eventType}
+    </if>
+    <if test="operatorType != null and operatorType != ''">
+        AND operator_type = #{operatorType}
+    </if>
+</select>
+
+</mapper>

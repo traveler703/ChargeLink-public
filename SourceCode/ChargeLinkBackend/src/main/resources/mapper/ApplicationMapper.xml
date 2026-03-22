@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.ApplicationMapper">
+    
+    <resultMap id="ApplicationResultMap" type="com.chargelink.chargelink.domain.Application">
+        <id column="application_id" property="applicationId" />
+        <result column="staff_id" property="staffId" />
+        <result column="work_order_id" property="workOrderId" />
+        <result column="is_related_work_order" property="isRelatedWorkOrder" />
+        <result column="description" property="description" />
+        <result column="status" property="status" />
+        <result column="application_time" property="applicationTime" />
+        <result column="created_time" property="createdTime" />
+    </resultMap>
+
+    <select id="getAllApplications" resultMap="ApplicationResultMap">
+        SELECT * FROM Application ORDER BY created_time DESC
+    </select>
+
+    <select id="getApplicationById" resultMap="ApplicationResultMap" parameterType="Long">
+        SELECT * FROM Application WHERE application_id = #{applicationId}
+    </select>
+
+    <select id="getApplicationsByStaffId" resultMap="ApplicationResultMap" parameterType="Long">
+        SELECT * FROM Application WHERE staff_id = #{staffId} ORDER BY created_time DESC
+    </select>
+
+    <select id="getApplicationsByWorkOrderId" resultMap="ApplicationResultMap" parameterType="Long">
+        SELECT * FROM Application WHERE work_order_id = #{workOrderId} ORDER BY created_time DESC
+    </select>
+
+    <select id="getApplicationsByStatus" resultMap="ApplicationResultMap" parameterType="String">
+        SELECT * FROM Application WHERE status = #{status} ORDER BY created_time DESC
+    </select>
+
+    <select id="getApplicationsByTimeRange" resultMap="ApplicationResultMap">
+        SELECT * FROM Application 
+        WHERE application_time BETWEEN #{startTime} AND #{endTime}
+        ORDER BY application_time DESC
+    </select>
+
+    <select id="getApplicationsByRelatedWorkOrder" resultMap="ApplicationResultMap" parameterType="Boolean">
+        SELECT * FROM Application 
+        WHERE is_related_work_order = #{isRelatedWorkOrder}
+        ORDER BY created_time DESC
+    </select>
+
+    <insert id="addApplication" parameterType="com.chargelink.chargelink.domain.Application" useGeneratedKeys="true" keyProperty="applicationId">
+        INSERT INTO Application (
+            staff_id, work_order_id, is_related_work_order, description, 
+            status, application_time
+        ) VALUES (
+            #{staffId}, #{workOrderId}, #{isRelatedWorkOrder}, #{description},
+            #{status}, #{applicationTime}
+        )
+    </insert>
+
+    <update id="updateApplication" parameterType="com.chargelink.chargelink.domain.Application">
+        UPDATE Application 
+        SET staff_id = #{staffId},
+            work_order_id = #{workOrderId},
+            is_related_work_order = #{isRelatedWorkOrder},
+            description = #{description},
+            status = #{status},
+            application_time = #{applicationTime}
+        WHERE application_id = #{applicationId}
+    </update>
+    
+    <update id="updateApplicationStatus" parameterType="map">
+        UPDATE Application 
+        SET status = #{status}
+        WHERE application_id = #{applicationId}
+    </update>
+    
+    <delete id="deleteApplication" parameterType="Long">
+        DELETE FROM Application WHERE application_id = #{applicationId}
+    </delete>
+
+    <select id="countApplicationsByStaffId" parameterType="Long" resultType="int">
+        SELECT COUNT(*) FROM Application WHERE staff_id = #{staffId}
+    </select>
+
+    <select id="countApplicationsByStatus" parameterType="String" resultType="int">
+        SELECT COUNT(*) FROM Application WHERE status = #{status}
+    </select>
+
+</mapper>

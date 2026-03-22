@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.SlotMapper">
+    
+    <resultMap id="SlotResultMap" type="com.chargelink.chargelink.domain.Slot">
+        <id column="slot_id" property="slotId" />
+        <result column="cabinet_id" property="cabinetId" />
+        <result column="slot_number" property="slotNumber" />
+        <result column="slot_type" property="slotType" />
+        <result column="slot_status" property="slotStatus" />
+        <result column="door_lock_status" property="doorLockStatus" />
+    </resultMap>
+
+    <select id="getAllSlots" resultMap="SlotResultMap">
+        SELECT * FROM Slot
+    </select>
+
+    <select id="getSlotById" resultMap="SlotResultMap">
+        SELECT * FROM Slot WHERE slot_id = #{slotId}
+    </select>
+
+    <select id="getSlotsByCabinetId" resultMap="SlotResultMap">
+        SELECT * FROM Slot WHERE cabinet_id = #{cabinetId} ORDER BY slot_number
+    </select>
+
+    <select id="getSlotByCabinetIdAndNumber" resultMap="SlotResultMap">
+        SELECT * FROM Slot WHERE cabinet_id = #{cabinetId} AND slot_number = #{slotNumber}
+    </select>
+
+    <select id="countSlotsByCabinetIdAndStatus" resultType="int">
+        SELECT COUNT(*) FROM Slot WHERE cabinet_id = #{cabinetId} AND slot_status = #{slotStatus}
+    </select>
+
+    <insert id="addSlot" parameterType="com.chargelink.chargelink.domain.Slot" useGeneratedKeys="true" keyProperty="slotId">
+        INSERT INTO Slot (
+            cabinet_id, slot_number, slot_type, slot_status, door_lock_status
+        ) VALUES (
+            #{cabinetId}, #{slotNumber}, #{slotType}, #{slotStatus}, #{doorLockStatus}
+        )
+    </insert>
+
+    <update id="updateSlot" parameterType="com.chargelink.chargelink.domain.Slot">
+        UPDATE Slot 
+        SET cabinet_id = #{cabinetId},
+            slot_number = #{slotNumber},
+            slot_type = #{slotType},
+            slot_status = #{slotStatus},
+            door_lock_status = #{doorLockStatus}
+        WHERE slot_id = #{slotId}
+    </update>
+    
+    <update id="updateSlotStatus">
+        UPDATE Slot 
+        SET slot_status = #{slotStatus}
+        WHERE slot_id = #{slotId}
+    </update>
+    
+    <update id="updateDoorLockStatus">
+        UPDATE Slot 
+        SET door_lock_status = #{doorLockStatus}
+        WHERE slot_id = #{slotId}
+    </update>
+    
+    <delete id="deleteSlot">
+        DELETE FROM Slot WHERE slot_id = #{slotId}
+    </delete>
+
+    <delete id="deleteSlotsByCabinetId">
+        DELETE FROM Slot WHERE cabinet_id = #{cabinetId}
+    </delete>
+
+</mapper>

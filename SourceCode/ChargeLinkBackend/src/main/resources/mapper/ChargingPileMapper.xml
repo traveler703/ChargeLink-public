@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.ChargingPileMapper">
+    
+    <resultMap id="ChargingPileResultMap" type="com.chargelink.chargelink.domain.ChargingPile">
+        <id column="device_id" property="deviceId" />
+        <result column="station_id" property="stationId" />
+        <result column="station_name" property="stationName" />
+        <result column="device_name" property="deviceName" />
+        <result column="pile_type" property="pileType" />
+        <result column="power_level" property="powerLevel" />
+        <result column="status" property="status" />
+        <result column="qrcode" property="qrcode" />
+        <result column="last_maintenance_date" property="lastMaintenanceDate" />
+        <result column="cumulative_usage_hours" property="cumulativeUsageHours" />
+        <result column="current_charging_kw" property="currentChargingKw" />
+        <result column="created_time" property="createdTime" />
+        <result column="last_updated" property="lastUpdated" />
+    </resultMap>
+
+    <select id="getAllChargingPiles" resultMap="ChargingPileResultMap">
+        SELECT 
+            cp.*,
+            cs.station_name
+        FROM ChargingPile cp
+        LEFT JOIN ChargingStation cs ON cp.station_id = cs.station_id
+    </select>
+
+    <select id="getChargingPileById" resultMap="ChargingPileResultMap" parameterType="Long">
+        SELECT 
+            cp.*,
+            cs.station_name
+        FROM ChargingPile cp
+        LEFT JOIN ChargingStation cs ON cp.station_id = cs.station_id
+        WHERE cp.device_id = #{deviceId}
+    </select>
+
+    <select id="getChargingPilesByStationId" resultMap="ChargingPileResultMap" parameterType="Long">
+        SELECT * FROM ChargingPile WHERE station_id = #{stationId}
+    </select>
+
+    <insert id="addChargingPile" parameterType="com.chargelink.chargelink.domain.ChargingPile" useGeneratedKeys="true" keyProperty="deviceId">
+        INSERT INTO ChargingPile (
+            station_id, device_name, pile_type, power_level, 
+            status, qrcode, last_maintenance_date, cumulative_usage_hours, current_charging_kw
+        ) VALUES (
+            #{stationId}, #{deviceName}, #{pileType}, #{powerLevel},
+            #{status}, #{qrcode}, #{lastMaintenanceDate}, #{cumulativeUsageHours}, #{currentChargingKw}
+        )
+    </insert>
+
+    <update id="updateChargingPile" parameterType="com.chargelink.chargelink.domain.ChargingPile">
+        UPDATE ChargingPile 
+        SET station_id = #{stationId},
+            device_name = #{deviceName},
+            pile_type = #{pileType},
+            power_level = #{powerLevel},
+            status = #{status},
+            qrcode = #{qrcode},
+            last_maintenance_date = #{lastMaintenanceDate},
+            cumulative_usage_hours = #{cumulativeUsageHours},
+            current_charging_kw = #{currentChargingKw}
+        WHERE device_id = #{deviceId}
+    </update>
+    
+    <update id="updateChargingPileStatus" parameterType="map">
+        UPDATE ChargingPile 
+        SET status = #{status}
+        WHERE device_id = #{deviceId}
+    </update>
+
+    <update id="updateChargingPileQrcode" parameterType="map">
+        UPDATE ChargingPile
+        SET qrcode = #{qrcode}
+        WHERE device_id = #{deviceId}
+    </update>
+
+    <update id="addCumulativeUsageHours">
+        UPDATE ChargingPile
+        SET cumulative_usage_hours = COALESCE(cumulative_usage_hours, 0) + #{hours}
+        WHERE device_id = #{deviceId}
+    </update>
+    
+    <delete id="deleteChargingPile" parameterType="Long">
+        DELETE FROM ChargingPile WHERE device_id = #{deviceId}
+    </delete>
+
+    <!-- 分页查询充电桩 -->
+    <select id="getChargingPilesByPage" resultMap="ChargingPileResultMap">
+        SELECT 
+            cp.*,
+            cs.station_name
+        FROM ChargingPile cp
+        LEFT JOIN ChargingStation cs ON cp.station_id = cs.station_id
+        <where>
+            <if test="stationId != null">
+                AND cp.station_id = #{stationId}
+            </if>
+            <if test="status != null and status != ''">
+                AND cp.status = #{status}
+            </if>
+        </where>
+        ORDER BY cp.device_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 统计充电桩总数 -->
+    <select id="countChargingPiles" resultType="long">
+        SELECT COUNT(*) FROM ChargingPile 
+        <where>
+            <if test="stationId != null">
+                AND station_id = #{stationId}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+    </select>
+
+</mapper>

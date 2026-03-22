@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.chargelink.chargelink.mapper.ChargePlanMapper">
+
+    <resultMap id="ChargePlanResultMap" type="com.chargelink.chargelink.domain.ChargePlan">
+        <id column="plan_id" property="planId"/>
+        <result column="admin_id" property="adminId"/>
+        <result column="plan_name" property="planName"/>
+        <result column="description" property="description"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+        <result column="duration_days" property="durationDays"/>
+        <result column="price" property="price"/>
+    </resultMap>
+
+    <insert id="insertChargePlan" parameterType="com.chargelink.chargelink.domain.ChargePlan" useGeneratedKeys="true" keyProperty="planId">
+        INSERT INTO charge_plan (
+            admin_id, plan_name, description, status, created_time, updated_time, duration_days, price
+        ) VALUES (
+            #{adminId}, #{planName}, #{description}, #{status}, #{createdTime}, #{updatedTime}, #{durationDays}, #{price}
+        )
+    </insert>
+
+    <select id="getChargePlanById" resultMap="ChargePlanResultMap" parameterType="Long">
+        SELECT * FROM charge_plan WHERE plan_id = #{planId}
+    </select>
+
+    <select id="getChargePlansByCondition" resultMap="ChargePlanResultMap">
+        SELECT * FROM charge_plan
+        <where>
+            <if test="planName != null and planName != ''">
+                AND plan_name LIKE CONCAT('%', #{planName}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY created_time DESC
+        <if test="offset != null and pageSize != null">
+            LIMIT #{offset}, #{pageSize}
+        </if>
+    </select>
+
+    <select id="countChargePlansByCondition" resultType="Long">
+        SELECT COUNT(*) FROM charge_plan
+        <where>
+            <if test="planName != null and planName != ''">
+                AND plan_name LIKE CONCAT('%', #{planName}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <update id="updateChargePlan" parameterType="com.chargelink.chargelink.domain.ChargePlan">
+        UPDATE charge_plan
+        <set>
+            <if test="planName != null">plan_name = #{planName},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="durationDays != null">duration_days = #{durationDays},</if>
+            <if test="status != null">status = #{status},</if>
+            updated_time = NOW()
+        </set>
+        WHERE plan_id = #{planId}
+    </update>
+
+    <delete id="deleteChargePlan" parameterType="Long">
+        DELETE FROM charge_plan WHERE plan_id = #{planId}
+    </delete>
+
+</mapper>
+

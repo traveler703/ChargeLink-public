@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.RechargeOrderMapper">
+    
+    <resultMap id="RechargeOrderResultMap" type="com.chargelink.chargelink.domain.RechargeOrder">
+        <id column="order_id" property="orderId" />
+        <result column="user_id" property="userId" />
+        <result column="pile_id" property="pileId" />
+        <result column="policy_id" property="policyId" />
+        <result column="charge_plan_id" property="chargePlanId" />
+        <result column="start_time" property="startTime" />
+        <result column="end_time" property="endTime" />
+        <result column="power_used" property="powerUsed" />
+        <result column="total_amount" property="totalAmount" />
+        <result column="order_status" property="orderStatus" />
+        <result column="created_time" property="createdTime" />
+    </resultMap>
+
+    <select id="getRechargeOrderById" resultMap="RechargeOrderResultMap">
+        SELECT * FROM RechargeOrder WHERE order_id = #{orderId}
+    </select>
+
+    <select id="getRechargeOrdersByUserId" resultMap="RechargeOrderResultMap">
+        SELECT * FROM RechargeOrder 
+        WHERE user_id = #{userId} 
+        ORDER BY created_time DESC, order_id DESC
+    </select>
+
+    <select id="getRechargeOrdersByPileId" resultMap="RechargeOrderResultMap">
+        SELECT * FROM RechargeOrder 
+        WHERE pile_id = #{pileId} 
+        ORDER BY created_time DESC, order_id DESC
+    </select>
+
+    <select id="getRechargeOrdersByPolicyId" resultMap="RechargeOrderResultMap">
+        SELECT * FROM RechargeOrder 
+        WHERE policy_id = #{policyId} 
+        ORDER BY created_time DESC, order_id DESC
+    </select>
+
+    <select id="getRechargeOrdersByStatus" resultMap="RechargeOrderResultMap">
+        SELECT * FROM RechargeOrder 
+        WHERE order_status = #{orderStatus} 
+        ORDER BY created_time DESC, order_id DESC
+    </select>
+
+    <select id="getActiveRechargeOrders" resultMap="RechargeOrderResultMap">
+        SELECT * FROM RechargeOrder 
+        WHERE order_status = 'charging' 
+        ORDER BY start_time ASC
+    </select>
+
+    <select id="getCompletedRechargeOrdersByUser" resultMap="RechargeOrderResultMap">
+        SELECT * FROM RechargeOrder 
+        WHERE user_id = #{userId} 
+        AND order_status = 'completed'
+        ORDER BY end_time DESC
+    </select>
+
+    <select id="getRecentRechargeOrders" resultMap="RechargeOrderResultMap">
+        SELECT * FROM RechargeOrder 
+        WHERE user_id = #{userId} 
+        ORDER BY created_time DESC 
+        LIMIT #{limit}
+    </select>
+
+    <select id="getTotalPowerUsedByUser" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(power_used), 0) FROM RechargeOrder 
+        WHERE user_id = #{userId} 
+        AND order_status = 'completed'
+    </select>
+
+    <select id="getTotalAmountByUser" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM RechargeOrder 
+        WHERE user_id = #{userId} 
+        AND order_status = 'completed'
+    </select>
+
+    <select id="getTotalPowerUsedByPile" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(power_used), 0) FROM RechargeOrder 
+        WHERE pile_id = #{pileId} 
+        AND order_status = 'completed'
+    </select>
+
+    <select id="getTotalAmountByPile" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM RechargeOrder 
+        WHERE pile_id = #{pileId} 
+        AND order_status = 'completed'
+    </select>
+
+    <select id="getRechargeCountByUser" resultType="int">
+        SELECT COUNT(*) FROM RechargeOrder 
+        WHERE user_id = #{userId} 
+        AND order_status = 'completed'
+    </select>
+
+    <select id="getRechargeCountByPile" resultType="int">
+        SELECT COUNT(*) FROM RechargeOrder 
+        WHERE pile_id = #{pileId} 
+        AND order_status = 'completed'
+    </select>
+
+    <select id="countRechargeOrdersByStatus" resultType="int">
+        SELECT COUNT(*) FROM RechargeOrder WHERE order_status = #{orderStatus}
+    </select>
+
+    <select id="hasActiveRechargeOrder" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM RechargeOrder 
+        WHERE user_id = #{userId} 
+        AND pile_id = #{pileId}
+        AND order_status = 'charging'
+    </select>
+
+    <select id="getActiveOrderByUser" resultMap="RechargeOrderResultMap">
+        SELECT * FROM RechargeOrder 
+        WHERE user_id = #{userId} 
+        AND order_status IN ('charging', 'pending_payment')
+        ORDER BY CASE 
+            WHEN order_status = 'charging' THEN 1
+            WHEN order_status = 'pending_payment' THEN 2
+            ELSE 3
+        END
+        LIMIT 1
+    </select>
+
+    <select id="getRechargeOrdersByPage" resultMap="RechargeOrderResultMap">
+        SELECT * FROM RechargeOrder 
+        ORDER BY created_time DESC, order_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAllRechargeOrders" resultType="long">
+        SELECT COUNT(*) FROM RechargeOrder
+    </select>
+
+    <select id="getRechargeOrdersByStatusByPage" resultMap="RechargeOrderResultMap">
+        SELECT * FROM RechargeOrder 
+        WHERE order_status = #{orderStatus} 
+        ORDER BY created_time DESC, order_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <insert id="addRechargeOrder" parameterType="com.chargelink.chargelink.domain.RechargeOrder" useGeneratedKeys="true" keyProperty="orderId">
+        INSERT INTO RechargeOrder (
+            user_id, pile_id, policy_id, charge_plan_id, start_time, end_time,
+            power_used, total_amount, order_status
+        ) VALUES (
+            #{userId}, #{pileId}, #{policyId}, #{chargePlanId}, #{startTime}, #{endTime},
+            #{powerUsed}, #{totalAmount}, #{orderStatus}
+        )
+    </insert>
+    
+    <update id="endRechargeOrder">
+        UPDATE RechargeOrder 
+        SET end_time = #{endTime},
+            power_used = #{powerUsed},
+            total_amount = #{totalAmount},
+            order_status = #{orderStatus}
+        WHERE order_id = #{orderId}
+    </update>
+
+    <update id="updateOrderStatusToCompleted">
+        UPDATE RechargeOrder 
+        SET order_status = 'completed'
+        WHERE order_id = #{orderId}
+    </update>
+
+</mapper>

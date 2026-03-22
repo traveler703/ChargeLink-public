@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.BatteryTypeMapper">
+    
+    <resultMap id="BatteryTypeResultMap" type="com.chargelink.chargelink.domain.BatteryType">
+        <id column="id" property="id" />
+        <result column="type" property="type" />
+    </resultMap>
+
+    <select id="getAllBatteryTypes" resultMap="BatteryTypeResultMap">
+        SELECT * FROM battery_type ORDER BY id DESC
+    </select>
+
+    <select id="getBatteryTypeById" resultMap="BatteryTypeResultMap">
+        SELECT * FROM battery_type WHERE id = #{id}
+    </select>
+
+    <select id="getBatteryTypeByType" resultMap="BatteryTypeResultMap">
+        SELECT * FROM battery_type WHERE type = #{type}
+    </select>
+
+    <insert id="addBatteryType" parameterType="com.chargelink.chargelink.domain.BatteryType" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO battery_type (type) VALUES (#{type})
+    </insert>
+
+    <delete id="deleteBatteryType">
+        DELETE FROM battery_type WHERE id = #{id}
+    </delete>
+
+</mapper>
+

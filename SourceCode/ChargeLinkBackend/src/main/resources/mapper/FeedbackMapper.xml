@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.FeedbackMapper">
+
+    <resultMap id="FeedbackResultMap" type="com.chargelink.chargelink.domain.Feedback">
+        <id column="feedback_id" property="feedbackId" />
+        <result column="user_id" property="userId" />
+        <result column="recharge_order_id" property="rechargeOrderId" />
+        <result column="swap_order_id" property="swapOrderId" />
+        <result column="order_no" property="orderNo" />
+        <result column="feedback_type" property="feedbackType" />
+        <result column="title" property="title" />
+        <result column="description" property="description" />
+        <result column="image_urls" property="imageUrls" />
+        <result column="contact_info" property="contactInfo" />
+        <result column="status" property="status" />
+        <result column="admin_notes" property="adminNotes" />
+        <result column="user_rating" property="userRating" />
+        <result column="user_followup" property="userFollowup" />
+        <result column="created_time" property="createdTime" />
+        <result column="resolved_time" property="resolvedTime" />
+        <result column="user_name" property="userName" />
+        <result column="work_order_id" property="workOrderId" />
+        <result column="station_hint" property="stationHint" />
+        <result column="station_id" property="stationId" />
+         </resultMap>
+
+    <select id="getAllFeedbacks" resultMap="FeedbackResultMap">
+        SELECT f.*, COALESCE(u.real_name, u.nickname) as user_name
+        FROM Feedback f
+                 LEFT JOIN User u ON f.user_id = u.user_id
+        ORDER BY f.created_time DESC, f.feedback_id DESC
+    </select>
+
+    <select id="getFeedbackById" resultMap="FeedbackResultMap">
+        SELECT f.*, COALESCE(u.real_name, u.nickname) as user_name, NULL as station_hint
+        FROM Feedback f
+                 LEFT JOIN User u ON f.user_id = u.user_id
+        WHERE f.feedback_id = #{feedbackId}
+    </select>
+
+    <select id="getFeedbacksByUserId" resultMap="FeedbackResultMap">
+        SELECT * FROM Feedback
+        WHERE user_id = #{userId}
+        ORDER BY created_time DESC, feedback_id DESC
+    </select>
+
+    <select id="getFeedbacksByType" resultMap="FeedbackResultMap">
+        SELECT * FROM Feedback
+        WHERE feedback_type = #{feedbackType}
+        ORDER BY created_time DESC, feedback_id DESC
+    </select>
+
+    <select id="getFeedbacksByStatus" resultMap="FeedbackResultMap">
+        SELECT * FROM Feedback
+        WHERE status = #{status}
+        ORDER BY created_time DESC, feedback_id DESC
+    </select>
+
+    <select id="getFeedbacksByOrder" resultMap="FeedbackResultMap">
+        SELECT * FROM Feedback
+        WHERE (recharge_order_id = #{rechargeOrderId} OR swap_order_id = #{swapOrderId})
+        ORDER BY created_time DESC, feedback_id DESC
+    </select>
+
+    <select id="getFeedbacksByOrderTitle" resultMap="FeedbackResultMap">
+        SELECT * FROM Feedback
+        WHERE title = #{titlePattern}
+        ORDER BY created_time DESC, feedback_id DESC
+    </select>
+
+    <select id="getFeedbacksByOrderNo" resultMap="FeedbackResultMap">
+        SELECT * FROM Feedback
+        WHERE order_no = #{orderNo}
+        ORDER BY created_time DESC, feedback_id DESC
+    </select>
+
+    <select id="getFeedbacksWithRating" resultMap="FeedbackResultMap">
+        SELECT * FROM Feedback
+        WHERE user_rating IS NOT NULL
+        <if test="minRating != null">
+            AND user_rating &gt;= #{minRating}
+        </if>
+        <if test="maxRating != null">
+            AND user_rating &lt;= #{maxRating}
+        </if>
+        ORDER BY user_rating DESC, created_time DESC
+    </select>
+
+    <select id="getPendingFeedbacks" resultMap="FeedbackResultMap">
+        SELECT * FROM Feedback
+        WHERE status = 'pending'
+        ORDER BY created_time ASC
+    </select>
+
+    <select id="getFeedbacksByTimeRange" resultMap="FeedbackResultMap">
+        SELECT * FROM Feedback
+        WHERE created_time BETWEEN #{startTime} AND #{endTime}
+        ORDER BY created_time DESC, feedback_id DESC
+    </select>
+
+    <select id="getFeedbacksWithImages" resultMap="FeedbackResultMap">
+        SELECT * FROM Feedback
+        WHERE image_urls IS NOT NULL AND image_urls != ''
+        ORDER BY created_time DESC
+    </select>
+
+    <select id="countFeedbacksByStatus" resultType="int">
+        SELECT COUNT(*) FROM Feedback WHERE status = #{status}
+    </select>
+
+    <select id="getAverageRating" resultType="java.math.BigDecimal">
+        SELECT AVG(user_rating) FROM Feedback WHERE user_rating IS NOT NULL
+    </select>
+
+    <insert id="addFeedback" parameterType="com.chargelink.chargelink.domain.Feedback" useGeneratedKeys="true" keyProperty="feedbackId">
+        INSERT INTO Feedback (
+            user_id, recharge_order_id, swap_order_id, order_no, feedback_type, title,
+            description, image_urls, contact_info, status, admin_notes,
+            user_rating, user_followup, station_id, work_order_id, user_name, station_hint
+        ) VALUES (
+                     #{userId}, #{rechargeOrderId}, #{swapOrderId}, #{orderNo}, #{feedbackType}, #{title},
+                     #{description}, #{imageUrls}, #{contactInfo}, #{status}, #{adminNotes},
+                     #{userRating}, #{userFollowup}, #{stationId}, #{workOrderId}, #{userName}, #{stationHint}
+                 )
+    </insert>
+
+    <update id="updateFeedback" parameterType="com.chargelink.chargelink.domain.Feedback">
+        UPDATE Feedback
+        SET user_id = #{userId},
+            recharge_order_id = #{rechargeOrderId},
+            swap_order_id = #{swapOrderId},
+            order_no = #{orderNo},
+            feedback_type = #{feedbackType},
+            title = #{title},
+            description = #{description},
+            image_urls = #{imageUrls},
+            contact_info = #{contactInfo},
+            status = #{status},
+            admin_notes = #{adminNotes},
+            user_rating = #{userRating},
+            user_followup = #{userFollowup},
+            station_id = #{stationId},
+            work_order_id = #{workOrderId},
+            user_name = #{userName},
+            station_hint = #{stationHint}
+        WHERE feedback_id = #{feedbackId}
+    </update>
+
+    <update id="updateFeedbackStatus">
+        UPDATE Feedback
+        SET
+            status = #{status},
+            resolved_time =
+                CASE
+                    WHEN #{status} = 'processing' OR #{status} = 'resolved'
+                        THEN CURRENT_TIMESTAMP
+                    ELSE resolved_time
+                    END
+        WHERE feedback_id = #{feedbackId}
+    </update>
+
+    <update id="updateAdminNotes">
+        UPDATE Feedback
+        SET admin_notes = #{adminNotes}
+        WHERE feedback_id = #{feedbackId}
+    </update>
+
+    <update id="resolveFeedback">
+        UPDATE Feedback
+        SET status = 'resolved',
+            admin_notes = #{adminNotes},
+            resolved_time = CURRENT_TIMESTAMP
+        WHERE feedback_id = #{feedbackId}
+    </update>
+
+    <update id="addUserFollowup">
+        UPDATE Feedback
+        SET user_followup = CONCAT(COALESCE(user_followup, ''), '\n', #{followup})
+        WHERE feedback_id = #{feedbackId}
+    </update>
+
+    <delete id="deleteFeedback">
+        DELETE FROM Feedback WHERE feedback_id = #{feedbackId}
+    </delete>
+
+    <!-- 管理端分页查询 -->
+    <select id="getFeedbacksByPage" resultMap="FeedbackResultMap">
+        SELECT f.*, COALESCE(u.real_name, u.nickname) as user_name, NULL as station_hint
+        FROM Feedback f
+        LEFT JOIN User u ON f.user_id = u.user_id
+        <where>
+            <if test="feedbackType != null and feedbackType != ''">
+                AND f.feedback_type = #{feedbackType}
+            </if>
+            <if test="status != null and status != ''">
+                AND f.status = #{status}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND DATE(f.created_time) &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND DATE(f.created_time) &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY f.created_time DESC, f.feedback_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 条件统计 -->
+    <select id="countFeedbacksByCondition" resultType="int">
+        SELECT COUNT(*) FROM Feedback
+        <where>
+            <if test="feedbackType != null and feedbackType != ''">
+                AND feedback_type = #{feedbackType}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND DATE(created_time) &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND DATE(created_time) &lt;= #{endDate}
+            </if>
+        </where>
+    </select>
+    
+    <!-- 更新反馈的工单ID -->
+    <update id="updateWorkOrderId">
+        UPDATE Feedback 
+        SET work_order_id = #{workOrderId}
+        WHERE feedback_id = #{feedbackId}
+    </update>
+    
+    <!-- 根据工单ID更新反馈状态为已解决 -->
+    <update id="updateFeedbackStatusByWorkOrderId">
+        UPDATE Feedback 
+        SET status = #{status}, 
+            admin_notes = #{adminNotes},
+            resolved_time = NOW()
+        WHERE work_order_id = #{workOrderId}
+    </update>
+
+</mapper>

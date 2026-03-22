@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.SubscriptionMapper">
+    
+    <resultMap id="SubscriptionResultMap" type="com.chargelink.chargelink.domain.Subscription">
+        <id column="subscription_id" property="subscriptionId" />
+        <result column="user_id" property="userId" />
+        <result column="subscription_type" property="subscriptionType" />
+        <result column="policy_id" property="policyId" />
+        <result column="battery_plan_id" property="batteryPlanId" />
+        <result column="charge_plan_id" property="chargePlanId" />
+        <result column="remaining_times" property="remainingTimes" />
+        <result column="total_duration_days" property="totalDurationDays" />
+        <result column="max_times" property="maxTimes" />
+        <result column="target_id" property="targetId" />
+        <result column="status" property="status" />
+        <result column="start_time" property="startTime" />
+        <result column="end_time" property="endTime" />
+        <result column="created_time" property="createdTime" />
+    </resultMap>
+
+    <select id="getActiveSubscriptionsByUserId" resultMap="SubscriptionResultMap">
+        SELECT * FROM Subscription 
+        WHERE user_id = #{userId} AND status = 'active' AND end_time > NOW()
+        ORDER BY end_time ASC
+    </select>
+
+    <select id="getActiveSubscriptionByUserAndType" resultMap="SubscriptionResultMap">
+        SELECT * FROM Subscription 
+        WHERE user_id = #{userId} 
+        AND subscription_type = #{subscriptionType}
+        AND status = 'active'
+        AND end_time > NOW()
+        ORDER BY end_time DESC 
+        LIMIT 1
+    </select>
+
+    <select id="isUserSubscribed" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM Subscription 
+        WHERE user_id = #{userId} 
+        AND subscription_type = #{subscriptionType}
+        AND status = 'active'
+        AND end_time > NOW()
+    </select>
+
+    <select id="getSubscriptionsByUserId" resultMap="SubscriptionResultMap">
+        SELECT * FROM Subscription 
+        WHERE user_id = #{userId} 
+        ORDER BY created_time DESC, subscription_id DESC
+    </select>
+
+    <update id="updateSubscriptionStatus">
+        UPDATE Subscription 
+        SET status = #{status}
+        WHERE subscription_id = #{subscriptionId}
+    </update>
+
+    <update id="updateSubscription" parameterType="com.chargelink.chargelink.domain.Subscription">
+        UPDATE Subscription 
+        SET user_id = #{userId},
+            subscription_type = #{subscriptionType},
+            policy_id = #{policyId},
+            battery_plan_id = #{batteryPlanId},
+            charge_plan_id = #{chargePlanId},
+            remaining_times = #{remainingTimes},
+            total_duration_days = #{totalDurationDays},
+            max_times = #{maxTimes},
+            target_id = #{targetId},
+            status = #{status},
+            start_time = #{startTime},
+            end_time = #{endTime}
+        WHERE subscription_id = #{subscriptionId}
+    </update>
+
+    <insert id="addSubscription" parameterType="com.chargelink.chargelink.domain.Subscription" useGeneratedKeys="true" keyProperty="subscriptionId">
+        INSERT INTO Subscription (
+            user_id,
+            subscription_type,
+            policy_id,
+            battery_plan_id,
+            charge_plan_id,
+            remaining_times,
+            total_duration_days,
+            max_times,
+            target_id,
+            status,
+            start_time,
+            end_time
+        ) VALUES (
+            #{userId},
+            #{subscriptionType},
+            #{policyId},
+            #{batteryPlanId},
+            #{chargePlanId},
+            #{remainingTimes},
+            #{totalDurationDays},
+            #{maxTimes},
+            #{targetId},
+            #{status},
+            #{startTime},
+            #{endTime}
+        )
+    </insert>
+
+    <select id="getActiveSubscriptionsByUserIdAndChargePlanId" resultMap="SubscriptionResultMap">
+        SELECT * FROM Subscription 
+        WHERE user_id = #{userId} 
+        AND charge_plan_id = #{chargePlanId}
+        AND status = 'active' 
+        AND end_time > NOW()
+        ORDER BY end_time DESC
+    </select>
+
+    <select id="getActiveSubscriptionsByUserIdAndBatteryPlanId" resultMap="SubscriptionResultMap">
+        SELECT * FROM Subscription 
+        WHERE user_id = #{userId} 
+        AND battery_plan_id = #{batteryPlanId}
+        AND status = 'active' 
+        AND end_time > NOW()
+        ORDER BY end_time DESC
+    </select>
+
+    <select id="getSubscriptionById" resultMap="SubscriptionResultMap">
+        SELECT * FROM Subscription 
+        WHERE subscription_id = #{subscriptionId}
+        LIMIT 1
+    </select>
+
+</mapper>

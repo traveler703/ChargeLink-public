@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.BatteryStorageRecordMapper">
+    
+    <resultMap id="BatteryStorageRecordResultMap" type="com.chargelink.chargelink.domain.BatteryStorageRecord">
+        <id column="record_id" property="recordId" />
+        <result column="slot_id" property="slotId" />
+        <result column="battery_id" property="batteryId" />
+        <result column="stored_time" property="storedTime" />
+        <result column="removed_time" property="removedTime" />
+    </resultMap>
+
+    <select id="getAllStorageRecords" resultMap="BatteryStorageRecordResultMap">
+        SELECT * FROM BatteryStorageRecord ORDER BY stored_time DESC, record_id DESC
+    </select>
+
+    <select id="getStorageRecordById" resultMap="BatteryStorageRecordResultMap">
+        SELECT * FROM BatteryStorageRecord WHERE record_id = #{recordId}
+    </select>
+
+    <select id="getStorageRecordsByBatteryId" resultMap="BatteryStorageRecordResultMap">
+        SELECT * FROM BatteryStorageRecord 
+        WHERE battery_id = #{batteryId} 
+        ORDER BY stored_time DESC, record_id DESC
+    </select>
+
+    <select id="getStorageRecordsBySlotId" resultMap="BatteryStorageRecordResultMap">
+        SELECT * FROM BatteryStorageRecord 
+        WHERE slot_id = #{slotId} 
+        ORDER BY stored_time DESC, record_id DESC
+    </select>
+
+    <select id="getCurrentStorageRecordByBatteryId" resultMap="BatteryStorageRecordResultMap">
+        SELECT * FROM BatteryStorageRecord 
+        WHERE battery_id = #{batteryId} AND removed_time IS NULL
+        ORDER BY stored_time DESC 
+        LIMIT 1
+    </select>
+
+    <select id="getCurrentStorageRecordBySlotId" resultMap="BatteryStorageRecordResultMap">
+        SELECT * FROM BatteryStorageRecord 
+        WHERE slot_id = #{slotId} AND removed_time IS NULL
+        ORDER BY stored_time DESC 
+        LIMIT 1
+    </select>
+
+    <select id="getStorageRecordsByTimeRange" resultMap="BatteryStorageRecordResultMap">
+        SELECT * FROM BatteryStorageRecord 
+        WHERE stored_time BETWEEN #{startTime} AND #{endTime}
+        ORDER BY stored_time DESC, record_id DESC
+    </select>
+
+    <select id="getActiveStorageRecords" resultMap="BatteryStorageRecordResultMap">
+        SELECT * FROM BatteryStorageRecord 
+        WHERE removed_time IS NULL
+        ORDER BY stored_time DESC
+    </select>
+
+    <select id="getStorageRecordsByCabinetId" resultMap="BatteryStorageRecordResultMap">
+        SELECT bsr.* FROM BatteryStorageRecord bsr
+        JOIN Slot s ON bsr.slot_id = s.slot_id
+        WHERE s.cabinet_id = #{cabinetId}
+        ORDER BY bsr.stored_time DESC
+    </select>
+
+    <select id="getStorageRecordsWithDuration" resultMap="BatteryStorageRecordResultMap">
+        SELECT * FROM BatteryStorageRecord 
+        WHERE removed_time IS NOT NULL
+        <if test="minDuration != null">
+            AND TIMESTAMPDIFF(MINUTE, stored_time, removed_time) >= #{minDuration}
+        </if>
+        <if test="maxDuration != null">
+            AND TIMESTAMPDIFF(MINUTE, stored_time, removed_time) &lt;= #{maxDuration}
+        </if>
+        ORDER BY stored_time DESC
+    </select>
+
+    <select id="countActiveStorageRecordsByBatteryId" resultType="int">
+        SELECT COUNT(*) FROM BatteryStorageRecord 
+        WHERE battery_id = #{batteryId} AND removed_time IS NULL
+    </select>
+
+    <insert id="addStorageRecord" parameterType="com.chargelink.chargelink.domain.BatteryStorageRecord" useGeneratedKeys="true" keyProperty="recordId">
+        INSERT INTO BatteryStorageRecord (
+            slot_id, battery_id, stored_time, removed_time
+        ) VALUES (
+            #{slotId}, #{batteryId}, #{storedTime}, #{removedTime}
+        )
+    </insert>
+
+    <update id="completeStorageRecord">
+        UPDATE BatteryStorageRecord 
+        SET removed_time = #{removedTime}
+        WHERE record_id = #{recordId} AND removed_time IS NULL
+    </update>
+
+    <!-- 分页查询电池存放记录 -->
+    <select id="getStorageRecordsByPage" resultMap="BatteryStorageRecordResultMap">
+        SELECT * FROM BatteryStorageRecord 
+        <where>
+            <if test="batteryId != null">
+                AND battery_id = #{batteryId}
+            </if>
+            <if test="slotId != null">
+                AND slot_id = #{slotId}
+            </if>
+            <if test="status != null and status != ''">
+                <choose>
+                    <when test="status == 'active'">
+                        AND removed_time IS NULL
+                    </when>
+                    <when test="status == 'completed'">
+                        AND removed_time IS NOT NULL
+                    </when>
+                </choose>
+            </if>
+        </where>
+        ORDER BY stored_time DESC, record_id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <!-- 统计分页查询的总数 -->
+    <select id="countStorageRecordsByCondition" resultType="int">
+        SELECT COUNT(*) FROM BatteryStorageRecord 
+        <where>
+            <if test="batteryId != null">
+                AND battery_id = #{batteryId}
+            </if>
+            <if test="slotId != null">
+                AND slot_id = #{slotId}
+            </if>
+            <if test="status != null and status != ''">
+                <choose>
+                    <when test="status == 'active'">
+                        AND removed_time IS NULL
+                    </when>
+                    <when test="status == 'completed'">
+                        AND removed_time IS NOT NULL
+                    </when>
+                </choose>
+            </if>
+        </where>
+    </select>
+
+</mapper>

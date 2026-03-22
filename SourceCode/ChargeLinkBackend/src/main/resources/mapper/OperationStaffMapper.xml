@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.OperationStaffMapper">
+    
+    <resultMap id="OperationStaffResultMap" type="com.chargelink.chargelink.domain.OperationStaff">
+        <id column="staff_id" property="staffId" />
+        <result column="name" property="name" />
+        <result column="phone_number" property="phoneNumber" />
+        <result column="password_hash" property="passwordHash" />
+        <result column="employee_id" property="employeeId" />
+        <result column="assigned_zone" property="assignedZone" />
+        <result column="work_status" property="workStatus" />
+        <result column="current_latitude" property="currentLatitude" />
+        <result column="current_longitude" property="currentLongitude" />
+        <result column="avatar_url" property="avatarUrl" />
+        <result column="account_status" property="accountStatus" />
+        <result column="last_login_time" property="lastLoginTime" />
+        <result column="created_time" property="createdTime" />
+    </resultMap>
+
+    <select id="getAllOperationStaff" resultMap="OperationStaffResultMap">
+        SELECT * FROM OperationStaff ORDER BY created_time DESC, staff_id DESC
+    </select>
+
+    <select id="getOperationStaffById" resultMap="OperationStaffResultMap">
+        SELECT * FROM OperationStaff WHERE staff_id = #{staffId}
+    </select>
+
+    <select id="getOperationStaffByPhoneNumber" resultMap="OperationStaffResultMap">
+        SELECT * FROM OperationStaff WHERE phone_number = #{phoneNumber}
+    </select>
+
+    <select id="getOperationStaffByEmployeeId" resultMap="OperationStaffResultMap">
+        SELECT * FROM OperationStaff WHERE employee_id = #{employeeId}
+    </select>
+
+    <select id="getOperationStaffByZone" resultMap="OperationStaffResultMap">
+        SELECT * FROM OperationStaff 
+        WHERE assigned_zone = #{assignedZone} 
+        ORDER BY created_time DESC, staff_id DESC
+    </select>
+
+    <select id="getOperationStaffByWorkStatus" resultMap="OperationStaffResultMap">
+        SELECT * FROM OperationStaff 
+        WHERE work_status = #{workStatus} 
+        ORDER BY created_time DESC, staff_id DESC
+    </select>
+
+    <select id="getOperationStaffByAccountStatus" resultMap="OperationStaffResultMap">
+        SELECT * FROM OperationStaff 
+        WHERE account_status = #{accountStatus} 
+        ORDER BY created_time DESC, staff_id DESC
+    </select>
+
+    <select id="getOperationStaffByTimeRange" resultMap="OperationStaffResultMap">
+        SELECT * FROM OperationStaff 
+        WHERE created_time BETWEEN #{startTime} AND #{endTime}
+        ORDER BY created_time DESC, staff_id DESC
+    </select>
+
+    <select id="searchOperationStaffByName" resultMap="OperationStaffResultMap">
+        SELECT * FROM OperationStaff 
+        WHERE name LIKE CONCAT('%', #{name}, '%')
+        ORDER BY created_time DESC, staff_id DESC
+    </select>
+
+    <select id="getAvailableStaffInZone" resultMap="OperationStaffResultMap">
+        SELECT * FROM OperationStaff 
+        WHERE assigned_zone = #{assignedZone} 
+        AND work_status = 'available'
+        AND account_status = 'active'
+        ORDER BY created_time DESC, staff_id DESC
+    </select>
+
+    <select id="getStaffNearLocation" resultMap="OperationStaffResultMap">
+        SELECT *,
+            (6371 * acos(cos(radians(#{latitude})) * cos(radians(current_latitude)) 
+            * cos(radians(current_longitude) - radians(#{longitude})) 
+            + sin(radians(#{latitude})) * sin(radians(current_latitude)))) AS distance
+        FROM OperationStaff 
+        WHERE account_status = 'active'
+        HAVING distance &lt;= #{radius}
+        ORDER BY distance ASC
+        LIMIT 10
+    </select>
+
+    <select id="countOperationStaffByStatus" resultType="int">
+        SELECT COUNT(*) FROM OperationStaff WHERE account_status = #{accountStatus}
+    </select>
+
+    <select id="countOperationStaffByWorkStatus" resultType="int">
+        SELECT COUNT(*) FROM OperationStaff WHERE work_status = #{workStatus}
+    </select>
+
+    <select id="isPhoneNumberExists" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM OperationStaff 
+        WHERE phone_number = #{phoneNumber}
+        <if test="excludeStaffId != null">
+            AND staff_id != #{excludeStaffId}
+        </if>
+    </select>
+
+    <select id="isEmployeeIdExists" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM OperationStaff 
+        WHERE employee_id = #{employeeId}
+        <if test="excludeStaffId != null">
+            AND staff_id != #{excludeStaffId}
+        </if>
+    </select>
+
+    <select id="validateCredentials" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM OperationStaff 
+        WHERE phone_number = #{phoneNumber} 
+        AND password_hash = #{passwordHash}
+        AND account_status = 'active'
+    </select>
+
+    <insert id="addOperationStaff" parameterType="com.chargelink.chargelink.domain.OperationStaff" useGeneratedKeys="true" keyProperty="staffId">
+        INSERT INTO OperationStaff (
+            name, phone_number, password_hash, employee_id, assigned_zone,
+            work_status, current_latitude, current_longitude, avatar_url, account_status
+        ) VALUES (
+            #{name}, #{phoneNumber}, #{passwordHash}, #{employeeId}, #{assignedZone},
+            #{workStatus}, #{currentLatitude}, #{currentLongitude}, #{avatarUrl}, #{accountStatus}
+        )
+    </insert>
+
+    <update id="updateOperationStaff" parameterType="com.chargelink.chargelink.domain.OperationStaff">
+        UPDATE OperationStaff 
+        SET name = #{name},
+            phone_number = #{phoneNumber},
+            password_hash = #{passwordHash},
+            employee_id = #{employeeId},
+            assigned_zone = #{assignedZone},
+            work_status = #{workStatus},
+            current_latitude = #{currentLatitude},
+            current_longitude = #{currentLongitude},
+            avatar_url = #{avatarUrl},
+            account_status = #{accountStatus}
+        WHERE staff_id = #{staffId}
+    </update>
+    
+    <update id="updateOperationStaffStatus">
+        UPDATE OperationStaff 
+        SET account_status = #{accountStatus}
+        WHERE staff_id = #{staffId}
+    </update>
+    
+    <update id="updateOperationStaffWorkStatus">
+        UPDATE OperationStaff 
+        SET work_status = #{workStatus}
+        WHERE staff_id = #{staffId}
+    </update>
+    
+    <update id="updateOperationStaffPassword">
+        UPDATE OperationStaff 
+        SET password_hash = #{passwordHash}
+        WHERE staff_id = #{staffId}
+    </update>
+    
+    <update id="updateOperationStaffZone">
+        UPDATE OperationStaff 
+        SET assigned_zone = #{assignedZone}
+        WHERE staff_id = #{staffId}
+    </update>
+    
+    <update id="updateOperationStaffLocation">
+        UPDATE OperationStaff 
+        SET current_latitude = #{latitude},
+            current_longitude = #{longitude}
+        WHERE staff_id = #{staffId}
+    </update>
+    
+    <update id="updateLastLoginTime">
+        UPDATE OperationStaff 
+        SET last_login_time = #{lastLoginTime}
+        WHERE staff_id = #{staffId}
+    </update>
+    
+    <delete id="deleteOperationStaff">
+        DELETE FROM OperationStaff WHERE staff_id = #{staffId}
+    </delete>
+
+</mapper>

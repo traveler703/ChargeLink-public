@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.BatterySwapCabinetMapper">
+    
+    <resultMap id="BatterySwapCabinetResultMap" type="com.chargelink.chargelink.domain.BatterySwapCabinet">
+        <id column="device_id" property="deviceId" />
+        <result column="station_id" property="stationId" />
+        <result column="station_name" property="stationName" />
+        <result column="device_name" property="deviceName" />
+        <result column="status" property="status" />
+        <result column="qrcode" property="qrcode" />
+        <result column="total_slots" property="totalSlots" />
+        <result column="available_slots" property="availableSlots" />
+        <result column="last_restock_time" property="lastRestockTime" />
+        <result column="created_time" property="createdTime" />
+        <result column="last_updated" property="lastUpdated" />
+    </resultMap>
+
+    <select id="getAllBatterySwapCabinets" resultMap="BatterySwapCabinetResultMap">
+        SELECT 
+            bsc.*,
+            cs.station_name
+        FROM BatterySwapCabinet bsc
+        LEFT JOIN ChargingStation cs ON bsc.station_id = cs.station_id
+    </select>
+
+    <select id="getBatterySwapCabinetById" resultMap="BatterySwapCabinetResultMap">
+        SELECT 
+            bsc.*,
+            cs.station_name
+        FROM BatterySwapCabinet bsc
+        LEFT JOIN ChargingStation cs ON bsc.station_id = cs.station_id
+        WHERE bsc.device_id = #{deviceId}
+    </select>
+
+    <select id="getBatterySwapCabinetsByStationId" resultMap="BatterySwapCabinetResultMap">
+        SELECT * FROM BatterySwapCabinet WHERE station_id = #{stationId}
+    </select>
+
+    <insert id="addBatterySwapCabinet" parameterType="com.chargelink.chargelink.domain.BatterySwapCabinet" useGeneratedKeys="true" keyProperty="deviceId">
+        INSERT INTO BatterySwapCabinet (
+            station_id, device_name, status, qrcode, 
+            total_slots, available_slots, last_restock_time
+        ) VALUES (
+            #{stationId}, #{deviceName}, #{status}, #{qrcode},
+            #{totalSlots}, #{availableSlots}, #{lastRestockTime}
+        )
+    </insert>
+
+    <update id="updateBatterySwapCabinet" parameterType="com.chargelink.chargelink.domain.BatterySwapCabinet">
+        UPDATE BatterySwapCabinet 
+        SET station_id = #{stationId},
+            device_name = #{deviceName},
+            status = #{status},
+            qrcode = #{qrcode},
+            total_slots = #{totalSlots},
+            available_slots = #{availableSlots},
+            last_restock_time = #{lastRestockTime}
+        WHERE device_id = #{deviceId}
+    </update>
+    
+    <update id="updateBatterySwapCabinetStatus">
+        UPDATE BatterySwapCabinet 
+        SET status = #{status}
+        WHERE device_id = #{deviceId}
+    </update>
+    
+    <update id="updateAvailableSlots">
+        UPDATE BatterySwapCabinet 
+        SET available_slots = #{availableSlots},
+            last_updated = CURRENT_TIMESTAMP
+        WHERE device_id = #{deviceId}
+    </update>
+
+    <update id="updateBatterySwapCabinetQrcode">
+        UPDATE BatterySwapCabinet
+        SET qrcode = #{qrcode}
+        WHERE device_id = #{deviceId}
+    </update>
+    
+    <delete id="deleteBatterySwapCabinet">
+        DELETE FROM BatterySwapCabinet WHERE device_id = #{deviceId}
+    </delete>
+
+    <!-- 分页查询换电柜 -->
+    <select id="getBatterySwapCabinetsByPage" resultMap="BatterySwapCabinetResultMap">
+        SELECT 
+            bsc.*,
+            cs.station_name
+        FROM BatterySwapCabinet bsc
+        LEFT JOIN ChargingStation cs ON bsc.station_id = cs.station_id
+        <where>
+            <if test="stationId != null">
+                AND bsc.station_id = #{stationId}
+            </if>
+            <if test="status != null and status != ''">
+                AND bsc.status = #{status}
+            </if>
+        </where>
+        ORDER BY bsc.device_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 统计换电柜总数 -->
+    <select id="countBatterySwapCabinets" resultType="long">
+        SELECT COUNT(*) FROM BatterySwapCabinet 
+        <where>
+            <if test="stationId != null">
+                AND station_id = #{stationId}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+    </select>
+
+</mapper>

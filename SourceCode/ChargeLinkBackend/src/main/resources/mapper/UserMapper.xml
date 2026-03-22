@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.UserMapper">
+    
+    <resultMap id="UserResultMap" type="com.chargelink.chargelink.domain.User">
+        <id column="user_id" property="userId" />
+        <result column="phone_number" property="phoneNumber" />
+        <result column="email" property="email" />
+        <result column="password_hash" property="passwordHash" />
+        <result column="avatar_url" property="avatarUrl" />
+        <result column="nickname" property="nickname" />
+        <result column="real_name" property="realName" />
+        <result column="id_card_number" property="idCardNumber" />
+        <result column="driver_license_number" property="driverLicenseNumber" />
+        <result column="vehicle_info" property="vehicleInfo" />
+        <result column="membership_level" property="membershipLevel" />
+        <result column="current_points" property="currentPoints" />
+        <result column="account_status" property="accountStatus" />
+        <result column="total_charging_kwh" property="totalChargingKwh" />
+        <result column="total_swap_count" property="totalSwapCount" />
+        <result column="created_time" property="createdTime" />
+        <result column="last_login_time" property="lastLoginTime" />
+    </resultMap>
+
+    <select id="getAllUsers" resultMap="UserResultMap">
+        SELECT * FROM User ORDER BY created_time DESC, user_id DESC
+    </select>
+
+    <select id="getUserById" resultMap="UserResultMap">
+        SELECT * FROM User WHERE user_id = #{userId}
+    </select>
+
+    <select id="getUserByPhoneNumber" resultMap="UserResultMap">
+        SELECT * FROM User WHERE phone_number = #{phoneNumber}
+    </select>
+
+    <select id="getUsersByMembershipLevel" resultMap="UserResultMap">
+        SELECT * FROM User WHERE membership_level = #{membershipLevel} ORDER BY created_time DESC
+    </select>
+
+    <select id="getUsersByAccountStatus" resultMap="UserResultMap">
+        SELECT * FROM User WHERE account_status = #{accountStatus} ORDER BY created_time DESC
+    </select>
+
+    <select id="getUsersByRegistrationDateRange" resultMap="UserResultMap">
+        SELECT * FROM User 
+        WHERE created_time BETWEEN #{startDate} AND #{endDate}
+        ORDER BY created_time DESC
+    </select>
+
+    <select id="countUsersByStatus" resultType="int">
+        SELECT COUNT(*) FROM User WHERE account_status = #{accountStatus}
+    </select>
+
+    <select id="getUsersByPage" resultMap="UserResultMap">
+        SELECT * FROM User 
+        ORDER BY user_id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAllUsers" resultType="long">
+        SELECT COUNT(*) FROM User
+    </select>
+
+    <select id="getUsersByMembershipLevelByPage" resultMap="UserResultMap">
+        SELECT * FROM User 
+        WHERE membership_level = #{membershipLevel} 
+        ORDER BY created_time DESC, user_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countUsersByMembershipLevel" resultType="long">
+        SELECT COUNT(*) FROM User WHERE membership_level = #{membershipLevel}
+    </select>
+
+    <insert id="addUser" parameterType="com.chargelink.chargelink.domain.User" useGeneratedKeys="true" keyProperty="userId">
+        INSERT INTO User (
+            phone_number, password_hash, avatar_url, nickname, real_name,
+            id_card_number, driver_license_number, vehicle_info, membership_level,
+            current_points, account_status, total_charging_kwh, total_swap_count
+        ) VALUES (
+            #{phoneNumber}, #{passwordHash}, #{avatarUrl}, #{nickname}, #{realName},
+            #{idCardNumber}, #{driverLicenseNumber}, #{vehicleInfo}, #{membershipLevel},
+            #{currentPoints}, #{accountStatus}, #{totalChargingKwh}, #{totalSwapCount}
+        )
+    </insert>
+
+    <update id="updateUser" parameterType="com.chargelink.chargelink.domain.User">
+        UPDATE User 
+        SET phone_number = #{phoneNumber},
+            password_hash = #{passwordHash},
+            avatar_url = #{avatarUrl},
+            nickname = #{nickname},
+            real_name = #{realName},
+            id_card_number = #{idCardNumber},
+            driver_license_number = #{driverLicenseNumber},
+            vehicle_info = #{vehicleInfo},
+            membership_level = #{membershipLevel},
+            current_points = #{currentPoints},
+            account_status = #{accountStatus},
+            total_charging_kwh = #{totalChargingKwh},
+            total_swap_count = #{totalSwapCount}
+        WHERE user_id = #{userId}
+    </update>
+    
+    <update id="updateUserStatus">
+        UPDATE User 
+        SET account_status = #{accountStatus}
+        WHERE user_id = #{userId}
+    </update>
+    
+    <update id="updateUserPoints">
+        UPDATE User 
+        SET current_points = #{points}
+        WHERE user_id = #{userId}
+    </update>
+    
+    <update id="updateLastLoginTime">
+        UPDATE User 
+        SET last_login_time = #{loginTime}
+        WHERE user_id = #{userId}
+    </update>
+    
+    <update id="incrementSwapCount">
+        UPDATE User 
+        SET total_swap_count = total_swap_count + 1
+        WHERE user_id = #{userId}
+    </update>
+    
+    <update id="addChargingKwh">
+        UPDATE User 
+        SET total_charging_kwh = COALESCE(total_charging_kwh, 0) + #{kwh}
+        WHERE user_id = #{userId}
+    </update>
+    
+    <update id="updateMembershipLevel">
+        UPDATE User 
+        SET membership_level = #{membershipLevel}
+        WHERE user_id = #{userId}
+    </update>
+    
+    <update id="updatePassword">
+        UPDATE User 
+        SET password_hash = #{passwordHash}
+        WHERE user_id = #{userId}
+    </update>
+    
+    <update id="updatePasswordByPhoneNumber">
+        UPDATE User 
+        SET password_hash = #{passwordHash}
+        WHERE phone_number = #{phoneNumber}
+    </update>
+    
+    <update id="updateNickname">
+        UPDATE User 
+        SET nickname = #{nickname}
+        WHERE user_id = #{userId}
+    </update>
+    
+    <update id="updatePhoneNumber">
+        UPDATE User 
+        SET phone_number = #{phoneNumber}
+        WHERE user_id = #{userId}
+    </update>
+    
+    <update id="updateEmail">
+        UPDATE User
+        SET email = #{email}
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updateAvatar">
+        UPDATE User
+        SET avatar_url = #{avatarUrl}
+        WHERE user_id = #{userId}
+    </update>
+
+    <delete id="deleteUser">
+        DELETE FROM User WHERE user_id = #{userId}
+    </delete>
+
+</mapper>

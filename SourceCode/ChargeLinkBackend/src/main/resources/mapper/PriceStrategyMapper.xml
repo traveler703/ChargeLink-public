@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chargelink.chargelink.mapper.PriceStrategyMapper">
+    
+    <resultMap id="PriceStrategyResultMap" type="com.chargelink.chargelink.domain.PriceStrategy">
+        <id column="policy_id" property="policyId" />
+        <result column="admin_id" property="adminId" />
+        <result column="policy_name" property="policyName" />
+        <result column="province" property="province" />
+        <result column="city" property="city" />
+        <result column="district" property="district" />
+        <result column="is_default" property="isDefault" />
+        <result column="applicable_resource" property="applicableResource" />
+        <result column="type" property="type" />
+        <result column="description" property="description" />
+        <result column="rule_definition" property="ruleDefinition" />
+        <result column="effective_date" property="effectiveDate" />
+        <result column="expiry_date" property="expiryDate" />
+        <result column="status" property="status" />
+        <result column="created_time" property="createdTime" />
+    </resultMap>
+
+    <select id="getAllPriceStrategies" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy ORDER BY created_time DESC, policy_id DESC
+    </select>
+
+    <select id="getPriceStrategyById" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy WHERE policy_id = #{policyId}
+    </select>
+
+    <select id="getPriceStrategiesByAdminId" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE admin_id = #{adminId} 
+        ORDER BY created_time DESC, policy_id DESC
+    </select>
+
+    <select id="getPriceStrategiesByResourceType" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE applicable_resource = #{applicableResource} 
+        ORDER BY created_time DESC
+    </select>
+
+    <select id="getPriceStrategiesByStatus" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE status = #{status} 
+        ORDER BY created_time DESC, policy_id DESC
+    </select>
+
+    <select id="getDefaultPriceStrategies" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE status = 'active'
+        ORDER BY applicable_resource, created_time DESC
+    </select>
+
+    <select id="getActivePriceStrategies" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE status = 'active' 
+        AND (effective_date IS NULL OR effective_date &lt;= NOW())
+        AND (expiry_date IS NULL OR expiry_date > NOW())
+        ORDER BY created_time DESC
+    </select>
+
+    <select id="getExpiredPriceStrategies" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE status = 'active' 
+        AND expiry_date IS NOT NULL 
+        AND expiry_date &lt;= NOW()
+        ORDER BY expiry_date ASC
+    </select>
+
+    <select id="getPriceStrategiesByTimeRange" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE created_time BETWEEN #{startTime} AND #{endTime}
+        ORDER BY created_time DESC, policy_id DESC
+    </select>
+
+    <select id="getPriceStrategiesExpiringSoon" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE status = 'active' 
+        AND expiry_date IS NOT NULL
+        AND expiry_date BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL #{days} DAY)
+        ORDER BY expiry_date ASC
+    </select>
+
+    <select id="getDefaultPriceStrategyByResource" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE applicable_resource = #{applicableResource} 
+        AND status = 'active'
+        AND (effective_date IS NULL OR effective_date &lt;= NOW())
+        AND (expiry_date IS NULL OR expiry_date > NOW())
+        ORDER BY created_time DESC
+        LIMIT 1
+    </select>
+
+    <select id="getApplicablePriceStrategies" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE applicable_resource = #{applicableResource} 
+        AND status = 'active'
+        AND (effective_date IS NULL OR effective_date &lt;= #{currentTime})
+        AND (expiry_date IS NULL OR expiry_date > #{currentTime})
+        ORDER BY created_time DESC
+    </select>
+
+    <select id="countPriceStrategiesByStatus" resultType="int">
+        SELECT COUNT(*) FROM PriceStrategy WHERE status = #{status}
+    </select>
+
+    <select id="isPolicyNameExists" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM PriceStrategy 
+        WHERE policy_name = #{policyName}
+        <if test="excludePolicyId != null">
+            AND policy_id != #{excludePolicyId}
+        </if>
+    </select>
+
+    <select id="getActivePriceStrategiesByResourceAndType" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE applicable_resource = #{applicableResource} 
+        AND type = #{type}
+        AND status = 'active'
+        ORDER BY created_time DESC
+    </select>
+
+    <select id="getStandardPriceStrategyByResource" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE applicable_resource = #{applicableResource} 
+        AND type = 'standard'
+        AND status = 'active'
+        AND (effective_date IS NULL OR effective_date &lt;= #{currentTime})
+        AND (expiry_date IS NULL OR expiry_date > #{currentTime})
+        ORDER BY created_time DESC
+        LIMIT 1
+    </select>
+
+    <insert id="addPriceStrategy" parameterType="com.chargelink.chargelink.domain.PriceStrategy" useGeneratedKeys="true" keyProperty="policyId">
+        INSERT INTO PriceStrategy (
+            admin_id, policy_name, applicable_resource, type, province, city, district, is_default,
+            description, rule_definition, effective_date, expiry_date, status, created_time
+        ) VALUES (
+            #{adminId}, #{policyName}, #{applicableResource}, #{type}, #{province}, #{city}, #{district}, #{isDefault},
+            #{description}, #{ruleDefinition}, #{effectiveDate}, #{expiryDate}, #{status}, #{createdTime}
+        )
+    </insert>
+
+    <update id="updatePriceStrategy" parameterType="com.chargelink.chargelink.domain.PriceStrategy">
+        UPDATE PriceStrategy 
+        SET admin_id = #{adminId},
+            policy_name = #{policyName},
+            applicable_resource = #{applicableResource},
+            type = #{type},
+            province = #{province},
+            city = #{city},
+            district = #{district},
+            is_default = #{isDefault},
+            description = #{description},
+            rule_definition = #{ruleDefinition},
+            effective_date = #{effectiveDate},
+            expiry_date = #{expiryDate},
+            status = #{status}
+        WHERE policy_id = #{policyId}
+    </update>
+    
+    <update id="updatePriceStrategyStatus">
+        UPDATE PriceStrategy 
+        SET status = #{status}
+        WHERE policy_id = #{policyId}
+    </update>
+    
+    <update id="stopPriceStrategy">
+        UPDATE PriceStrategy 
+        SET status = #{status}, expiry_date = #{expiryDate}
+        WHERE policy_id = #{policyId}
+    </update>
+    
+    <update id="expirePriceStrategies">
+        UPDATE PriceStrategy 
+        SET status = 'expired'
+        WHERE status = 'active' 
+        AND expiry_date IS NOT NULL 
+        AND expiry_date &lt;= #{currentTime}
+    </update>
+    
+    <update id="deactivatePriceStrategiesAndSetExpiry">
+        UPDATE PriceStrategy 
+        SET status = 'not_active',
+            expiry_date = #{expiryDate}
+        WHERE applicable_resource = #{applicableResource} 
+        AND type = #{type}
+        AND status = 'active'
+    </update>
+    
+    <delete id="deletePriceStrategy">
+        DELETE FROM PriceStrategy WHERE policy_id = #{policyId}
+    </delete>
+
+    <update id="clearDefaultByCity">
+        UPDATE PriceStrategy 
+        SET is_default = 0
+        WHERE city = #{city}
+        AND is_default = 1
+    </update>
+
+    <select id="getStrategyByLocation" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE applicable_resource = #{applicableResource}
+          AND type = 'standard'
+          AND status = 'active'
+          AND (effective_date IS NULL OR effective_date &lt;= #{currentTime})
+          AND (expiry_date IS NULL OR expiry_date > #{currentTime})
+          AND ((province IS NULL AND (#{province} IS NULL OR #{province} = '')) OR province = #{province})
+          AND ((city IS NULL AND (#{city} IS NULL OR #{city} = '')) OR city = #{city})
+          AND (
+                (#{district} IS NULL OR #{district} = '')
+                OR (district IS NULL OR district = '')
+                OR district = #{district}
+              )
+        ORDER BY created_time DESC, policy_id DESC
+        LIMIT 1
+    </select>
+
+    <select id="getCityDefaultStrategy" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE applicable_resource = #{applicableResource}
+          AND type = 'standard'
+          AND status = 'active'
+          AND is_default = 1
+          AND ((province IS NULL AND #{province} IS NULL) OR province = #{province})
+          AND ((city IS NULL AND #{city} IS NULL) OR city = #{city})
+          AND (effective_date IS NULL OR effective_date &lt;= #{currentTime})
+          AND (expiry_date IS NULL OR expiry_date > #{currentTime})
+        ORDER BY created_time DESC, policy_id DESC
+        LIMIT 1
+    </select>
+
+    <!-- 检查default类型的策略是否存在（只能有一个，不限制位置） -->
+    <select id="getDefaultStrategy" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE applicable_resource = #{applicableResource}
+          AND type = 'default'
+          AND status = 'active'
+          AND (province IS NULL OR province = '')
+          AND (city IS NULL OR city = '')
+          AND (district IS NULL OR district = '')
+          AND (effective_date IS NULL OR effective_date &lt;= #{currentTime})
+          AND (expiry_date IS NULL OR expiry_date > #{currentTime})
+        ORDER BY created_time DESC, policy_id DESC
+        LIMIT 1
+    </select>
+
+    <!-- 检查city类型的策略是否存在（该省市只能有一个） -->
+    <select id="getCityStrategy" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE applicable_resource = #{applicableResource}
+          AND type = 'city'
+          AND status = 'active'
+          AND province = #{province}
+          AND city = #{city}
+          AND (effective_date IS NULL OR effective_date &lt;= #{currentTime})
+          AND (expiry_date IS NULL OR expiry_date > #{currentTime})
+        ORDER BY created_time DESC, policy_id DESC
+        LIMIT 1
+    </select>
+
+    <!-- 检查district类型的策略是否存在（该省市区只能有一个） -->
+    <select id="getDistrictStrategy" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE applicable_resource = #{applicableResource}
+          AND type = 'district'
+          AND status = 'active'
+          AND province = #{province}
+          AND city = #{city}
+          AND district = #{district}
+          AND (effective_date IS NULL OR effective_date &lt;= #{currentTime})
+          AND (expiry_date IS NULL OR expiry_date > #{currentTime})
+        ORDER BY created_time DESC, policy_id DESC
+        LIMIT 1
+    </select>
+
+    <!-- 根据多个条件筛选价格策略 -->
+    <select id="getPriceStrategiesByFilters" resultMap="PriceStrategyResultMap">
+        SELECT * FROM PriceStrategy 
+        WHERE 1=1
+        <if test="applicableResource != null and applicableResource != ''">
+            AND applicable_resource = #{applicableResource}
+        </if>
+        <if test="type != null and type != ''">
+            AND type = #{type}
+        </if>
+        <if test="province != null and province != ''">
+            AND province = #{province}
+        </if>
+        <if test="city != null and city != ''">
+            AND city = #{city}
+        </if>
+        <if test="district != null and district != ''">
+            AND district = #{district}
+        </if>
+        ORDER BY created_time DESC, policy_id DESC
+    </select>
+
+</mapper>

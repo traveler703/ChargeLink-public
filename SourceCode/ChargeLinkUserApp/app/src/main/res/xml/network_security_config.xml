@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">10.0.2.2</domain>
+        <domain includeSubdomains="true">localhost</domain>
+        <domain includeSubdomains="true">100.80.67.220</domain>
+        <domain includeSubdomains="true">120.55.5.73</domain>
+    </domain-config>
+    <!-- 允许所有HTTPS域名的流量 -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system"/>
+        </trust-anchors>
+    </base-config>
+    <!-- 允许外部图片服务 -->
+    <domain-config>
+        <domain includeSubdomains="true">i.pravatar.cc</domain>
+        <domain includeSubdomains="true">pravatar.cc</domain>
+    </domain-config>
+    <!-- 允许高德地图服务 -->
+    <domain-config>
+        <domain includeSubdomains="true">amap.com</domain>
+        <domain includeSubdomains="true">autonavi.com</domain>
+        <domain includeSubdomains="true">restapi.amap.com</domain>
+        <domain includeSubdomains="true">webapi.amap.com</domain>
+        <domain includeSubdomains="true">vdata.amap.com</domain>
+        <domain includeSubdomains="true">lbs.amap.com</domain>
+        <domain includeSubdomains="true">gaode.com</domain>
+    </domain-config>
+</network-security-config>
